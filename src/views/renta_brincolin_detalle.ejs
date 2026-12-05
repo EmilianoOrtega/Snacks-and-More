@@ -1,0 +1,1679 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Detalle de renta | Snacks & More</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/caja_eventos.css">
+    <link rel="stylesheet" href="/css/eventos_operacion.css">
+    <link rel="stylesheet" href="/css/rentas_brincolines.css">
+
+    <script src="/js/dashboard.js" defer></script>
+    <script src="/js/rentas_brincolines.js" defer></script>
+</head>
+
+<body class="eventos-page operacion-page rentas-page">
+
+<%
+    const admin = usuario.rol === 'admin';
+    const f = finanzas;
+
+    const base = '/caja/brincolines/rentas/' + renta.id;
+    const adminBase = '/admin/brincolines/rentas/' + renta.id;
+
+    const moneda = new Intl.NumberFormat('es-MX', {
+        style: 'currency',
+        currency: 'MXN'
+    });
+
+    const pesos = valor => moneda.format(Number(valor || 0));
+    const dinero = valor => pesos(Number(valor || 0) / 100);
+
+    const estados = {
+        reservada: 'Reservada',
+        en_uso: 'En uso',
+        finalizada: 'Unidad recibida',
+        cancelada: 'Cancelada'
+    };
+
+    const conceptos = {
+        renta: 'Renta del brincolín',
+        garantia: 'Depósito de garantía',
+        danos: 'Cargo por daños'
+    };
+
+    const imagenValida = ruta =>
+        typeof ruta === 'string' &&
+        ruta.startsWith('/img/') &&
+        !ruta.includes('..') &&
+        !ruta.includes('\\');
+
+    const cobrables = ['renta', 'garantia', 'danos']
+        .filter(c => {
+            if (f.pendientes[c] <= 0) return false;
+
+            return c === 'danos'
+                ? renta.estado === 'finalizada' && f.garantiaResuelta
+                : renta.estado === 'reservada';
+        });
+
+    const devoluciones = f.originales
+        .map(p => ({
+            ...p,
+
+            maximo: Math.min(
+                p.saldo,
+                renta.estado === 'cancelada'
+                    ? Math.max(0, f.neto[p.concepto])
+                    : renta.estado === 'finalizada' &&
+                      f.garantiaResuelta &&
+                      p.concepto === 'garantia'
+                        ? f.pendienteDevolverGarantia
+                        : 0
+            )
+        }))
+        .filter(p => p.maximo > 0);
+
+    const reembolsables = f.originales
+        .filter(p => p.concepto === 'renta')
+        .map(p => ({
+            ...p,
+            maximo: Math.min(p.saldo, f.pendienteReembolso)
+        }))
+        .filter(p => p.maximo > 0);
+
+    const unidadOperativa =
+        Number(renta.unidad_activa) === 1 &&
+        renta.estado_fisico === 'operativo';
+
+    const etapas = [
+        ['Reservación', true],
+        ['Pagos iniciales', Boolean(renta.fecha_entrega) || f.liquidada],
+        ['Entrega', Boolean(renta.fecha_entrega)],
+        ['Recepción', Boolean(revision)],
+        ['Cierre económico', f.cierreEconomico]
+    ];
+%>
+
+<div class="app-layout">
+
+    <% if (admin) { %>
+        <%- include('partials/admin_sidebar', {
+            usuario,
+            paginaActiva: 'rentas'
+        }) %>
+    <% } %>
+
+    <div class="workspace <%= admin ? '' : 'eventos-cajero' %>">
+
+        <header class="topbar">
+
+            <% if (admin) { %>
+                <button type="button"
+                        id="menuToggle"
+                        class="menu-toggle"
+                        aria-label="Abrir menú"
+                        aria-controls="sidebar"
+                        aria-expanded="false">
+                    <span></span><span></span><span></span>
+                </button>
+            <% } else { %>
+                <a href="/" class="ev-btn ev-secondary">← Panel</a>
+            <% } %>
+
+            <div class="topbar-path">
+                <span>Rentas de brincolines</span>
+                <span class="path-divider">/</span>
+                <strong>Renta #<%= renta.id %></strong>
+            </div>
+
+            <div class="topbar-right">
+                <span class="topbar-dot"></span>
+                <span><%= admin ? 'Administración' : 'Caja' %></span>
+            </div>
+
+        </header>
+
+        <main class="content">
+            <div class="content-inner">
+
+                <div class="page-heading ev-heading">
+
+                    <div>
+                        <p class="eyebrow">GESTIÓN DE RENTAS</p>
+                        <h1>Renta #<%= renta.id %></h1>
+                        <p class="page-subtitle">
+                            <%= renta.cliente_nombre %> · <%= renta.codigo %>
+                        </p>
+                    </div>
+
+                    <a href="/caja/brincolines"
+                       class="ev-btn ev-secondary">
+                        ← Volver a rentas
+                    </a>
+
+                </div>
+
+                <% if (mensaje || error) { %>
+                    <div class="ev-alert <%= error ? 'ev-error' : '' %>"
+                         role="status">
+                        <span><%= error || mensaje %></span>
+                        <button type="button"
+                                data-cerrar-aviso
+                                aria-label="Cerrar">×</button>
+                    </div>
+                <% } %>
+
+                <!-- PROGRESO -->
+                <% if (renta.estado !== 'cancelada') { %>
+
+                    <section class="op-progreso">
+
+                        <% etapas.forEach(([titulo, completa], i) => { %>
+
+                            <div class="op-paso <%= completa ? 'completo' : '' %>">
+                                <span><%= completa ? '✓' : i + 1 %></span>
+                                <strong><%= titulo %></strong>
+                            </div>
+
+                        <% }) %>
+
+                    </section>
+
+                <% } %>
+
+                <!-- UNIDAD Y RESUMEN -->
+                <section class="op-panel rt-detalle-general">
+
+                    <div class="rt-foto rt-foto-detalle">
+                        <span>Sin fotografía</span>
+
+                        <% if (imagenValida(renta.imagen)) { %>
+                            <img src="<%= renta.imagen %>"
+                                 alt="<%= renta.brincolin_nombre %>">
+                        <% } %>
+                    </div>
+
+                    <div class="rt-detalle-info">
+
+                        <div class="op-panel-header">
+
+                            <div>
+                                <p class="eyebrow"><%= renta.codigo %></p>
+                                <h2><%= renta.brincolin_nombre %></h2>
+                                <p class="op-muted">
+                                    <%= renta.tipo %> ·
+                                    <%= renta.largo_m %> ×
+                                    <%= renta.ancho_m %> ×
+                                    <%= renta.alto_m %> m
+                                </p>
+                            </div>
+
+                            <span class="ev-estado <%= renta.estado %>">
+                                <i></i>
+                                <%= f.cierreEconomico && renta.estado === 'finalizada'
+                                    ? 'Cerrada'
+                                    : estados[renta.estado] %>
+                            </span>
+
+                        </div>
+
+                        <dl class="op-datos">
+
+                            <div>
+                                <dt>Cliente</dt>
+                                <dd><%= renta.cliente_nombre %></dd>
+                            </div>
+
+                            <div>
+                                <dt>Teléfono</dt>
+                                <dd><%= renta.cliente_telefono %></dd>
+                            </div>
+
+                            <div>
+                                <dt>Inicio programado</dt>
+                                <dd><%= renta.inicio_texto %></dd>
+                            </div>
+
+                            <div>
+                                <dt>Fin programado</dt>
+                                <dd><%= renta.fin_texto %></dd>
+                            </div>
+
+                            <div class="ev-full">
+                                <dt>Domicilio</dt>
+                                <dd><%= renta.domicilio %></dd>
+                            </div>
+
+                            <div>
+                                <dt>Espacio registrado</dt>
+                                <dd>
+                                    <%= renta.espacio_disponible_largo_m %> ×
+                                    <%= renta.espacio_disponible_ancho_m %> m
+                                </dd>
+                            </div>
+
+                            <div>
+                                <dt>Electricidad</dt>
+                                <dd>
+                                    <%= Number(renta.electricidad_confirmada) === 1
+                                        ? 'Confirmada'
+                                        : 'No confirmada' %>
+                                </dd>
+                            </div>
+
+                        </dl>
+
+                        <% if (renta.referencias || renta.observaciones) { %>
+
+                            <details class="ev-paquete-detalle">
+                                <summary>Referencias y observaciones</summary>
+
+                                <% if (renta.referencias) { %>
+                                    <p><%= renta.referencias %></p>
+                                <% } %>
+
+                                <% if (renta.observaciones) { %>
+                                    <p><%= renta.observaciones %></p>
+                                <% } %>
+
+                            </details>
+
+                        <% } %>
+
+                    </div>
+
+                </section>
+
+                <!-- SIGUIENTE PASO -->
+                <div class="rt-siguiente rt-siguiente-grande <%= f.cierreEconomico ? 'rt-completo' : '' %>">
+
+                    <div>
+                        <small>ESTADO DEL PROCESO</small>
+                        <strong><%= f.siguiente %></strong>
+                    </div>
+
+                    <% if (f.cierreEconomico) { %>
+                        <span>✓ Completo</span>
+                    <% } %>
+
+                </div>
+
+                <!-- NAVEGACIÓN -->
+                <nav class="rt-tabs" aria-label="Apartados de la renta">
+
+                    <% [
+                        ['control', 'Control de la renta'],
+                        ['pagos', 'Pagos y garantía'],
+                        ['incidencias', 'Incidencias']
+                    ].forEach(([clave, texto]) => { %>
+
+                        <a href="<%= base %>/<%= clave %>"
+                           class="<%= seccion === clave ? 'activo' : '' %>"
+                           <%- seccion === clave ? 'aria-current="page"' : '' %>>
+
+                            <%= texto %>
+
+                        </a>
+
+                    <% }) %>
+
+                </nav>
+
+                <!-- =====================================
+                     CONTROL DE LA RENTA
+                     ===================================== -->
+
+                <% if (seccion === 'control') { %>
+
+                    <div class="op-columnas">
+
+                        <!-- ENTREGA -->
+                        <section class="op-panel">
+
+                            <p class="eyebrow">01 / ENTREGA</p>
+                            <h2>Entregar brincolín</h2>
+
+                            <% if (renta.fecha_entrega) { %>
+
+                                <p class="op-nota op-correcto">
+                                    Entrega registrada correctamente.
+                                    <br>
+                                    <%= renta.entrega_texto %>
+                                </p>
+
+                            <% } else if (renta.estado === 'reservada') { %>
+
+                                <% if (!f.liquidada) { %>
+
+                                    <p class="op-nota op-pendiente">
+                                        Liquida primero la renta y la garantía.
+                                    </p>
+
+                                    <a href="<%= base %>/pagos"
+                                       class="ev-btn ev-primary op-full">
+                                        Ir a pagos
+                                    </a>
+
+                                <% } else if (!unidadOperativa) { %>
+
+                                    <p class="op-nota op-pendiente">
+                                        La unidad ya no está operativa.
+                                        Solicita una sustitución.
+                                    </p>
+
+                                    <a href="<%= base %>/incidencias"
+                                       class="ev-btn ev-secondary op-full">
+                                        Revisar incidencia
+                                    </a>
+
+                                <% } else { %>
+
+                                    <p class="op-nota op-correcto">
+                                        Renta y garantía liquidadas.
+                                    </p>
+
+                                    <p class="op-muted">
+                                        No necesitas esperar la hora programada.
+                                        El servidor verificará que la unidad
+                                        esté físicamente disponible.
+                                    </p>
+
+                                    <form action="<%= base %>/entregar"
+                                          method="POST"
+                                          class="op-form"
+                                          data-confirmar="¿Confirmas la entrega física del brincolín?">
+
+                                        <label class="op-check">
+
+                                            <input type="checkbox"
+                                                   name="entrega_verificada"
+                                                   value="1"
+                                                   required>
+
+                                            Confirmo la entrega de la unidad
+                                            y la verificación de los requisitos
+                                            de instalación.
+
+                                        </label>
+
+                                        <button type="submit"
+                                                class="ev-btn ev-primary">
+                                            Registrar entrega
+                                        </button>
+
+                                    </form>
+
+                                <% } %>
+
+                            <% } else { %>
+
+                                <p class="op-nota">
+                                    No corresponde realizar una entrega.
+                                </p>
+
+                            <% } %>
+
+                        </section>
+
+                        <!-- RECEPCIÓN E INSPECCIÓN -->
+                        <section class="op-panel">
+
+                            <p class="eyebrow">02 / RECEPCIÓN</p>
+                            <h2>Devolución e inspección</h2>
+
+                            <% if (revision) { %>
+
+                                <p class="op-nota op-correcto">
+                                    Inspección registrada:
+                                    <%= revision.inspeccion_texto %>.
+                                </p>
+
+                                <div class="op-lista">
+
+                                    <div>
+                                        <span>Instalación</span>
+                                        <strong class="<%= Number(revision.instalado_correctamente) === 1 ? 'op-verde' : 'op-rojo' %>">
+                                            <%= Number(revision.instalado_correctamente) === 1
+                                                ? 'Correcta' : 'Fallida' %>
+                                        </strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Estado al recibir</span>
+                                        <strong class="<%= Number(revision.danos_detectados) === 1 ? 'op-rojo' : 'op-verde' %>">
+                                            <%= Number(revision.danos_detectados) === 1
+                                                ? 'Con daños' : 'Sin daños' %>
+                                        </strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Recepción física</span>
+                                        <strong><%= renta.devolucion_texto %></strong>
+                                    </div>
+
+                                </div>
+
+                                <% if (revision.descripcion) { %>
+
+                                    <p class="op-nota">
+                                        <%= revision.descripcion %>
+                                    </p>
+
+                                <% } %>
+
+                            <% } else if (renta.estado === 'en_uso') { %>
+
+                                <p class="op-muted">
+                                    Registra el estado de la unidad al recibirla.
+                                    No es necesario esperar la hora de finalización.
+                                </p>
+
+                                <form action="<%= base %>/devolver"
+                                      method="POST"
+                                      class="op-form"
+                                      id="formRecepcion"
+                                      data-confirmar="¿Confirmas que la unidad regresó físicamente?">
+
+                                    <label class="op-check">
+
+                                        <input type="checkbox"
+                                               name="devolucion_verificada"
+                                               value="1"
+                                               required>
+
+                                        El brincolín regresó físicamente.
+
+                                    </label>
+
+                                    <label class="op-check">
+
+                                        <input type="checkbox"
+                                               name="no_instalado"
+                                               id="noInstalado"
+                                               value="1">
+
+                                        No fue posible realizar la instalación.
+
+                                    </label>
+
+                                    <label class="op-check">
+
+                                        <input type="checkbox"
+                                               name="danos_detectados"
+                                               id="danosDetectados"
+                                               value="1">
+
+                                        Se detectaron daños en el brincolín.
+
+                                    </label>
+
+                                    <label class="ev-field">
+
+                                        <span>Observaciones de la inspección</span>
+
+                                        <textarea name="observaciones_devolucion"
+                                                  id="observacionesRecepcion"
+                                                  maxlength="2000"
+                                                  rows="3"></textarea>
+
+                                    </label>
+
+                                    <p class="op-muted">
+                                        Si se detectan daños, la unidad
+                                        pasará a mantenimiento.
+                                    </p>
+
+                                    <button type="submit"
+                                            class="ev-btn ev-primary">
+                                        Recibir e inspeccionar
+                                    </button>
+
+                                </form>
+
+                            <% } else { %>
+
+                                <p class="op-nota">
+                                    La recepción estará disponible después de la entrega.
+                                </p>
+
+                            <% } %>
+
+                        </section>
+
+                    </div>
+
+                    <!-- CIERRE -->
+                    <section class="op-panel">
+
+                        <p class="eyebrow">03 / CIERRE</p>
+                        <h2>Cierre económico de la renta</h2>
+
+                        <% if (f.cierreEconomico) { %>
+
+                            <p class="op-nota op-correcto">
+                                Todas las obligaciones económicas están resueltas.
+                                No quedan movimientos pendientes.
+                            </p>
+
+                        <% } else if (
+                            ['finalizada', 'cancelada'].includes(renta.estado)
+                        ) { %>
+
+                            <p class="op-nota op-pendiente">
+                                La ocupación física terminó, pero todavía
+                                deben revisarse las obligaciones económicas.
+                            </p>
+
+                            <div class="op-lista">
+
+                                <% if (renta.estado === 'finalizada') { %>
+
+                                    <div>
+                                        <span>Resolución de garantía</span>
+                                        <strong>
+                                            <%= f.garantiaResuelta
+                                                ? 'Registrada' : 'Pendiente' %>
+                                        </strong>
+                                    </div>
+
+                                <% } %>
+
+                                <div>
+                                    <span>Devolución de garantía pendiente</span>
+                                    <strong>
+                                        <%= f.garantiaResuelta || renta.estado === 'cancelada'
+                                            ? dinero(f.pendienteDevolverGarantia)
+                                            : 'Por determinar' %>
+                                    </strong>
+                                </div>
+
+                                <div>
+                                    <span>Cargos adicionales pendientes</span>
+                                    <strong><%= dinero(f.pendientes.danos) %></strong>
+                                </div>
+
+                                <% if (
+                                    f.instalacionFallida ||
+                                    renta.estado === 'cancelada'
+                                ) { %>
+
+                                    <div>
+                                        <span>Reembolso de renta</span>
+                                        <strong>
+                                            <%= renta.estado === 'cancelada' ||
+                                                f.reembolsoAutorizado
+                                                ? dinero(f.pendienteReembolso)
+                                                : 'Por autorizar' %>
+                                        </strong>
+                                    </div>
+
+                                <% } %>
+
+                            </div>
+
+                            <div class="op-actions">
+
+                                <a href="<%= base %>/pagos"
+                                   class="ev-btn ev-primary">
+                                    Resolver pagos y garantía
+                                </a>
+
+                                <% if (f.instalacionFallida) { %>
+
+                                    <a href="<%= base %>/incidencias"
+                                       class="ev-btn ev-secondary">
+                                        Resolver instalación fallida
+                                    </a>
+
+                                <% } %>
+
+                            </div>
+
+                        <% } else { %>
+
+                            <p class="op-nota">
+                                Recibe e inspecciona el brincolín antes
+                                de resolver su cierre económico.
+                            </p>
+
+                        <% } %>
+
+                    </section>
+
+                    <!-- OPERACIONES EXCEPCIONALES -->
+                    <% if (
+                        admin &&
+                        ['reservada', 'en_uso'].includes(renta.estado)
+                    ) { %>
+
+                        <section class="op-panel">
+
+                            <details class="rt-excepciones">
+
+                                <summary>Operaciones excepcionales</summary>
+
+                                <p class="op-muted">
+                                    Utiliza estas acciones únicamente si el
+                                    servicio presenta una avería o debe cancelarse.
+                                </p>
+
+                                <a href="<%= base %>/incidencias"
+                                   class="ev-btn ev-secondary">
+                                    Sustituir unidad averiada
+                                </a>
+
+                                <% if (renta.estado === 'reservada') { %>
+
+                                    <form action="<%= adminBase %>/cancelar"
+                                          method="POST"
+                                          class="op-form rt-cancelacion"
+                                          data-confirmar="¿Cancelar definitivamente esta renta?">
+
+                                        <label class="ev-field">
+                                            <span>Motivo de cancelación</span>
+
+                                            <textarea name="motivo_cancelacion"
+                                                      maxlength="500"
+                                                      rows="3"
+                                                      required></textarea>
+                                        </label>
+
+                                        <button type="submit"
+                                                class="ev-btn rt-btn-danger">
+                                            Cancelar renta
+                                        </button>
+
+                                        <small class="op-muted">
+                                            Si existen cobros, deberán
+                                            devolverse desde Pagos.
+                                        </small>
+
+                                    </form>
+
+                                <% } %>
+
+                            </details>
+
+                        </section>
+
+                    <% } %>
+
+                <% } %>
+
+                <!-- =====================================
+                     PAGOS Y GARANTÍA
+                     ===================================== -->
+
+                <% if (seccion === 'pagos') { %>
+
+                    <% if (!turnoAbierto && !f.cierreEconomico) { %>
+
+                        <div class="op-nota op-pendiente">
+
+                            <strong>No tienes un turno de caja abierto.</strong>
+
+                            <p>
+                                Abre tu turno antes de registrar cobros
+                                o devoluciones de dinero.
+                            </p>
+
+                            <a href="/caja/turno"
+                               class="ev-btn ev-secondary">
+                                Abrir Mi caja ↗
+                            </a>
+
+                        </div>
+
+                    <% } %>
+
+                    <!-- SALDOS -->
+                    <section class="op-saldos">
+
+                        <% ['renta', 'garantia', 'danos'].forEach(c => { %>
+
+                            <article class="op-panel op-saldo">
+
+                                <h3><%= conceptos[c] %></h3>
+
+                                <strong class="op-saldo-grande">
+                                    <%= dinero(f.requeridos[c]) %>
+                                </strong>
+
+                                <div class="op-lista">
+
+                                    <div>
+                                        <span>Cobrado</span>
+                                        <strong><%= dinero(f.cobrados[c]) %></strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Devuelto</span>
+                                        <strong><%= dinero(f.devueltos[c]) %></strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Saldo neto</span>
+                                        <strong><%= dinero(f.neto[c]) %></strong>
+                                    </div>
+
+                                    <% if (
+                                        renta.estado === 'reservada' ||
+                                        c === 'danos'
+                                    ) { %>
+
+                                        <div>
+                                            <span>Pendiente de cobro</span>
+                                            <strong><%= dinero(f.pendientes[c]) %></strong>
+                                        </div>
+
+                                    <% } else if (c === 'garantia') { %>
+
+                                        <div>
+                                            <span>Pendiente de devolución</span>
+                                            <strong>
+                                                <%= f.garantiaResuelta ||
+                                                    renta.estado === 'cancelada'
+                                                    ? dinero(f.pendienteDevolverGarantia)
+                                                    : 'Por resolver' %>
+                                            </strong>
+                                        </div>
+
+                                    <% } %>
+
+                                </div>
+
+                            </article>
+
+                        <% }) %>
+
+                    </section>
+
+                    <!-- COBROS -->
+                    <% if (cobrables.length) { %>
+
+                        <section class="op-panel">
+
+                            <p class="eyebrow">COBROS</p>
+                            <h2>Registrar pago recibido</h2>
+
+                            <form action="<%= base %>/pagos"
+                                  method="POST"
+                                  class="op-form"
+                                  data-limite-importe
+                                  data-confirmar="¿Confirmas que recibiste este pago?">
+
+                                <div class="op-form-grid">
+
+                                    <label class="ev-field">
+                                        <span>Concepto</span>
+
+                                        <select name="concepto"
+                                                data-selector-importe
+                                                required>
+
+                                            <option value="">Seleccionar</option>
+
+                                            <% cobrables.forEach(c => { %>
+
+                                                <option value="<%= c %>"
+                                                        data-max="<%= f.pendientes[c] %>">
+
+                                                    <%= conceptos[c] %>
+
+                                                </option>
+
+                                            <% }) %>
+
+                                        </select>
+                                    </label>
+
+                                    <label class="ev-field">
+                                        <span>Importe recibido ($)</span>
+
+                                        <input type="number"
+                                               name="monto"
+                                               data-input-importe
+                                               min="0.01"
+                                               step="0.01"
+                                               required>
+
+                                        <small data-saldo-importe class="op-muted"></small>
+                                    </label>
+
+                                    <label class="ev-field">
+                                        <span>Método de pago</span>
+
+                                        <select name="metodo_pago" required>
+                                            <option value="efectivo">Efectivo</option>
+                                            <option value="tarjeta">Tarjeta</option>
+                                            <option value="transferencia">Transferencia</option>
+                                        </select>
+                                    </label>
+
+                                    <label class="ev-field">
+                                        <span>Nombre del pagador</span>
+
+                                        <input type="text"
+                                               name="nombre_pagador"
+                                               maxlength="120"
+                                               value="<%= renta.cliente_nombre %>"
+                                               required>
+                                    </label>
+
+                                </div>
+
+                                <button type="submit"
+                                        class="ev-btn ev-primary"
+                                        <%= turnoAbierto ? '' : 'disabled' %>>
+                                    Registrar pago
+                                </button>
+
+                            </form>
+
+                        </section>
+
+                    <% } else if (renta.estado === 'reservada' && f.liquidada) { %>
+
+                        <section class="op-panel">
+
+                            <p class="op-nota op-correcto">
+                                Los pagos iniciales están liquidados.
+                            </p>
+
+                            <a href="<%= base %>/control"
+                               class="ev-btn ev-primary">
+                                Continuar con la entrega
+                            </a>
+
+                        </section>
+
+                    <% } %>
+
+                    <!-- RESOLVER GARANTÍA -->
+                    <% if (renta.estado === 'finalizada' && revision) { %>
+
+                        <section class="op-panel">
+
+                            <p class="eyebrow">GARANTÍA</p>
+                            <h2>Resolución del depósito</h2>
+
+                            <% if (f.garantiaResuelta) { %>
+
+                                <p class="op-nota op-correcto">
+                                    Resolución económica registrada.
+                                </p>
+
+                                <div class="op-lista">
+
+                                    <div>
+                                        <span>Importe retenido</span>
+                                        <strong><%= dinero(f.retenido) %></strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Importe ya devuelto</span>
+                                        <strong><%= dinero(f.devueltos.garantia) %></strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Devolución pendiente</span>
+                                        <strong><%= dinero(f.pendienteDevolverGarantia) %></strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Cargo adicional autorizado</span>
+                                        <strong><%= dinero(f.requeridos.danos) %></strong>
+                                    </div>
+
+                                </div>
+
+                                <% if (revision.motivo_resolucion) { %>
+                                    <p class="op-nota">
+                                        <%= revision.motivo_resolucion %>
+                                    </p>
+                                <% } %>
+
+                            <% } else if (admin) { %>
+
+                                <% const danado = Number(revision.danos_detectados) === 1; %>
+
+                                <form action="<%= adminBase %>/garantia"
+                                      method="POST"
+                                      class="op-form"
+                                      id="formGarantiaRenta"
+                                      data-garantia="<%= f.requeridos.garantia %>"
+                                      data-confirmar="¿Guardar la resolución de la garantía?">
+
+                                    <div class="op-form-grid">
+
+                                        <label class="ev-field">
+                                            <span>Importe retenido ($)</span>
+
+                                            <input type="number"
+                                                   name="monto_retenido"
+                                                   id="retencionRenta"
+                                                   value="0.00"
+                                                   min="0"
+                                                   max="<%= (f.requeridos.garantia / 100).toFixed(2) %>"
+                                                   step="0.01"
+                                                   <%= danado ? '' : 'readonly' %>
+                                                   required>
+                                        </label>
+
+                                        <label class="ev-field">
+                                            <span>Cargo adicional ($)</span>
+
+                                            <input type="number"
+                                                   name="cargo_adicional"
+                                                   id="cargoRenta"
+                                                   value="0.00"
+                                                   min="0"
+                                                   max="99999999.99"
+                                                   step="0.01"
+                                                   <%= danado ? '' : 'readonly' %>
+                                                   required>
+                                        </label>
+
+                                    </div>
+
+                                    <label class="ev-field">
+
+                                        <span>Motivo de la resolución</span>
+
+                                        <textarea name="motivo_resolucion"
+                                                  id="motivoGarantiaRenta"
+                                                  maxlength="500"
+                                                  rows="3"></textarea>
+
+                                    </label>
+
+                                    <div class="op-importe">
+
+                                        <span>Garantía que corresponde devolver</span>
+
+                                        <strong id="garantiaPorDevolver">
+                                            <%= dinero(f.requeridos.garantia) %>
+                                        </strong>
+
+                                    </div>
+
+                                    <% if (!danado) { %>
+
+                                        <p class="op-nota">
+                                            No se registraron daños.
+                                            Corresponde devolver toda la garantía.
+                                        </p>
+
+                                    <% } %>
+
+                                    <p class="op-muted">
+                                        Esta acción autoriza la devolución,
+                                        pero todavía no registra la salida de dinero.
+                                    </p>
+
+                                    <button type="submit"
+                                            class="ev-btn ev-primary">
+                                        Resolver garantía
+                                    </button>
+
+                                </form>
+
+                            <% } else { %>
+
+                                <p class="op-nota">
+                                    Administración debe resolver la garantía.
+                                </p>
+
+                            <% } %>
+
+                        </section>
+
+                    <% } %>
+
+                    <!-- DEVOLUCIÓN DE DINERO -->
+                    <% if (
+                        admin &&
+                        devoluciones.length &&
+                        ['finalizada', 'cancelada'].includes(renta.estado)
+                    ) { %>
+
+                        <section class="op-panel">
+
+                            <p class="eyebrow">DEVOLUCIONES</p>
+                            <h2>Registrar dinero devuelto</h2>
+
+                            <p class="op-muted">
+                                Selecciona el cobro original. El método y el
+                                pagador se conservarán automáticamente.
+                            </p>
+
+                            <form action="<%= adminBase %>/devolucion"
+                                  method="POST"
+                                  class="op-form"
+                                  data-limite-importe
+                                  data-confirmar="¿Confirmas que ya realizaste esta devolución?">
+
+                                <label class="ev-field">
+
+                                    <span>Pago original</span>
+
+                                    <select name="pago_origen_id"
+                                            data-selector-importe
+                                            required>
+
+                                        <option value="">Seleccionar pago</option>
+
+                                        <% devoluciones.forEach(p => { %>
+
+                                            <option value="<%= p.id %>"
+                                                    data-max="<%= p.maximo %>">
+
+                                                #<%= p.id %> ·
+                                                <%= conceptos[p.concepto] %> ·
+                                                <%= p.metodo_pago %> ·
+                                                <%= p.nombre_pagador %>
+
+                                            </option>
+
+                                        <% }) %>
+
+                                    </select>
+
+                                </label>
+
+                                <label class="ev-field">
+
+                                    <span>Importe devuelto ($)</span>
+
+                                    <input type="number"
+                                           name="monto"
+                                           data-input-importe
+                                           min="0.01"
+                                           step="0.01"
+                                           required>
+
+                                    <small data-saldo-importe class="op-muted"></small>
+
+                                </label>
+
+                                <label class="op-check">
+
+                                    <input type="checkbox"
+                                           name="devolucion_realizada"
+                                           value="1"
+                                           required>
+
+                                    Confirmo que el dinero ya fue devuelto
+                                    al pagador correspondiente.
+
+                                </label>
+
+                                <button type="submit"
+                                        class="ev-btn ev-primary"
+                                        <%= turnoAbierto ? '' : 'disabled' %>>
+                                    Registrar devolución
+                                </button>
+
+                            </form>
+
+                        </section>
+
+                    <% } %>
+
+                    <% if (f.instalacionFallida) { %>
+
+                        <section class="op-panel">
+
+                            <p class="eyebrow">INSTALACIÓN FALLIDA</p>
+                            <h2>Reembolso de renta</h2>
+
+                            <p class="op-nota <%= f.reembolsoAutorizado && f.pendienteReembolso === 0 ? 'op-correcto' : 'op-pendiente' %>">
+
+                                <%= f.reembolsoAutorizado
+                                    ? 'Reembolso pendiente: ' + dinero(f.pendienteReembolso)
+                                    : 'Todavía falta determinar el reembolso de la renta.' %>
+
+                            </p>
+
+                            <a href="<%= base %>/incidencias"
+                               class="ev-btn ev-secondary">
+                                Revisar instalación fallida
+                            </a>
+
+                        </section>
+
+                    <% } %>
+
+                    <!-- HISTORIAL -->
+                    <section class="op-panel">
+
+                        <div class="op-panel-header">
+                            <h2>Historial de movimientos</h2>
+                            <span class="op-muted">
+                                <%= pagos.length %> registros
+                            </span>
+                        </div>
+
+                        <% if (!pagos.length) { %>
+
+                            <p class="op-nota">No hay pagos registrados.</p>
+
+                        <% } else { %>
+
+                            <div class="op-tabla-scroll">
+
+                                <table class="op-tabla">
+
+                                    <thead>
+                                        <tr>
+                                            <th>Folio</th>
+                                            <th>Concepto</th>
+                                            <th>Importe</th>
+                                            <th>Método</th>
+                                            <th>Pagador</th>
+                                            <th>Fecha</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+
+                                        <% pagos.forEach(p => { %>
+
+                                            <tr>
+
+                                                <td>
+                                                    #<%= p.id %>
+
+                                                    <% if (p.pago_origen_id) { %>
+                                                        <small>
+                                                            Origen #<%= p.pago_origen_id %>
+                                                        </small>
+                                                    <% } %>
+                                                </td>
+
+                                                <td>
+                                                    <%= conceptos[p.concepto] %>
+                                                    <small><%= p.movimiento %></small>
+                                                </td>
+
+                                                <td class="<%= p.movimiento === 'devolucion' ? 'op-rojo' : 'op-verde' %>">
+                                                    <%= p.movimiento === 'devolucion' ? '−' : '+' %><%= pesos(p.monto) %>
+                                                </td>
+
+                                                <td><%= p.metodo_pago %></td>
+                                                <td><%= p.nombre_pagador %></td>
+                                                <td><%= p.fecha_texto %></td>
+
+                                            </tr>
+
+                                        <% }) %>
+
+                                    </tbody>
+
+                                </table>
+
+                            </div>
+
+                        <% } %>
+
+                    </section>
+
+                <% } %>
+
+                <!-- =====================================
+                     INCIDENCIAS Y SUSTITUCIONES
+                     ===================================== -->
+
+                <% if (seccion === 'incidencias') { %>
+
+                    <% if (
+                        admin &&
+                        ['reservada', 'en_uso'].includes(renta.estado)
+                    ) { %>
+
+                        <section class="op-panel">
+
+                            <p class="eyebrow">SUSTITUCIÓN</p>
+                            <h2>Reemplazar unidad averiada</h2>
+
+                            <p class="op-muted">
+                                Se conservarán el precio, la garantía y los
+                                pagos originales. La unidad anterior
+                                pasará a mantenimiento.
+                            </p>
+
+                            <% if (!candidatos.length) { %>
+
+                                <p class="op-nota op-pendiente">
+                                    No hay otra unidad operativa compatible
+                                    con el horario y las condiciones del domicilio.
+                                </p>
+
+                            <% } else { %>
+
+                                <form action="<%= adminBase %>/sustituir"
+                                      method="POST"
+                                      class="op-form"
+                                      data-confirmar="¿Confirmas la sustitución? La unidad averiada pasará a mantenimiento.">
+
+                                    <div class="ev-opciones">
+
+                                        <% candidatos.forEach(b => { %>
+
+                                            <label class="ev-opcion">
+
+                                                <input type="radio"
+                                                       name="brincolin_nuevo_id"
+                                                       value="<%= b.id %>"
+                                                       required>
+
+                                                <div class="ev-foto-marco rt-foto-opcion">
+                                                    <span>Sin fotografía</span>
+
+                                                    <% if (imagenValida(b.imagen)) { %>
+
+                                                        <img src="<%= b.imagen %>"
+                                                             alt="<%= b.nombre %>">
+
+                                                    <% } %>
+
+                                                </div>
+
+                                                <h4><%= b.nombre %></h4>
+
+                                                <p><%= b.codigo %> · <%= b.tipo %></p>
+
+                                                <p>
+                                                    Dimensiones:
+                                                    <%= b.largo_m %> ×
+                                                    <%= b.ancho_m %> ×
+                                                    <%= b.alto_m %> m
+                                                </p>
+
+                                                <p>
+                                                    Espacio requerido:
+                                                    <%= b.espacio_minimo_largo_m %> ×
+                                                    <%= b.espacio_minimo_ancho_m %> m
+                                                </p>
+
+                                                <strong class="op-verde">
+                                                    Compatible
+                                                </strong>
+
+                                            </label>
+
+                                        <% }) %>
+
+                                    </div>
+
+                                    <label class="ev-field">
+
+                                        <span>Motivo de la avería</span>
+
+                                        <textarea name="motivo"
+                                                  maxlength="500"
+                                                  rows="3"
+                                                  required></textarea>
+
+                                    </label>
+
+                                    <% if (renta.estado === 'en_uso') { %>
+
+                                        <label class="op-check">
+
+                                            <input type="checkbox"
+                                                   name="unidad_anterior_recuperada"
+                                                   value="1"
+                                                   required>
+
+                                            La unidad anterior fue recuperada físicamente.
+
+                                        </label>
+
+                                        <label class="op-check">
+
+                                            <input type="checkbox"
+                                                   name="unidad_nueva_entregada"
+                                                   value="1"
+                                                   required>
+
+                                            La unidad sustituta fue entregada.
+
+                                        </label>
+
+                                    <% } %>
+
+                                    <button type="submit"
+                                            class="ev-btn ev-primary">
+                                        Confirmar sustitución
+                                    </button>
+
+                                </form>
+
+                            <% } %>
+
+                        </section>
+
+                    <% } %>
+
+                    <!-- INSTALACIÓN FALLIDA -->
+                    <% if (f.instalacionFallida) { %>
+
+                        <section class="op-panel">
+
+                            <p class="eyebrow">INSTALACIÓN FALLIDA</p>
+                            <h2>Resolución del servicio</h2>
+
+                            <p class="op-nota">
+                                <%= revision.descripcion || 'Instalación no realizada.' %>
+                            </p>
+
+                            <% if (f.reembolsoAutorizado) { %>
+
+                                <p class="op-nota op-correcto">
+                                    Decisión de reembolso registrada.
+                                </p>
+
+                                <div class="op-lista">
+
+                                    <div>
+                                        <span>Causa</span>
+                                        <strong>
+                                            <%= String(revision.causa_no_instalacion || '').replaceAll('_', ' ') %>
+                                        </strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Autorizado</span>
+                                        <strong><%= dinero(f.autorizado) %></strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Ya reembolsado</span>
+                                        <strong><%= dinero(f.devueltos.renta) %></strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Pendiente</span>
+                                        <strong><%= dinero(f.pendienteReembolso) %></strong>
+                                    </div>
+
+                                </div>
+
+                                <p class="op-nota">
+                                    <%= revision.motivo_reembolso_renta %>
+                                </p>
+
+                            <% } else if (admin && renta.estado === 'finalizada') { %>
+
+                                <form action="<%= adminBase %>/reembolso/autorizar"
+                                      method="POST"
+                                      class="op-form"
+                                      data-confirmar="¿Guardar la decisión de reembolso?">
+
+                                    <label class="ev-field">
+
+                                        <span>Causa de la instalación fallida</span>
+
+                                        <select name="causa_no_instalacion" required>
+
+                                            <option value="">Seleccionar</option>
+
+                                            <% causas.forEach(causa => { %>
+
+                                                <option value="<%= causa %>">
+                                                    <%= causa.replaceAll('_', ' ') %>
+                                                </option>
+
+                                            <% }) %>
+
+                                        </select>
+
+                                    </label>
+
+                                    <label class="ev-field">
+
+                                        <span>Reembolso autorizado ($)</span>
+
+                                        <input type="number"
+                                               name="monto_autorizado"
+                                               min="0"
+                                               max="<%= (Math.min(f.requeridos.renta, f.cobrados.renta) / 100).toFixed(2) %>"
+                                               step="0.01"
+                                               value="0.00"
+                                               required>
+
+                                        <small class="op-muted">
+                                            Registra cero si no corresponde
+                                            realizar un reembolso.
+                                        </small>
+
+                                    </label>
+
+                                    <label class="ev-field">
+
+                                        <span>Motivo de la decisión</span>
+
+                                        <textarea name="motivo_reembolso_renta"
+                                                  maxlength="500"
+                                                  rows="3"
+                                                  required></textarea>
+
+                                    </label>
+
+                                    <button type="submit"
+                                            class="ev-btn ev-primary">
+                                        Autorizar reembolso
+                                    </button>
+
+                                </form>
+
+                            <% } else { %>
+
+                                <p class="op-nota">
+                                    Administración debe determinar el reembolso.
+                                </p>
+
+                            <% } %>
+
+                        </section>
+
+                        <% if (
+                            admin &&
+                            f.reembolsoAutorizado &&
+                            f.pendienteReembolso > 0 &&
+                            reembolsables.length
+                        ) { %>
+
+                            <section class="op-panel">
+
+                                <p class="eyebrow">REEMBOLSO</p>
+                                <h2>Registrar devolución de renta</h2>
+
+                                <% if (!turnoAbierto) { %>
+
+                                    <p class="op-nota op-pendiente">
+                                        Abre un turno en
+                                        <a href="/caja/turno">Mi caja</a>
+                                        antes de registrar la devolución.
+                                    </p>
+
+                                <% } %>
+
+                                <form action="<%= adminBase %>/reembolso/registrar"
+                                      method="POST"
+                                      class="op-form"
+                                      data-limite-importe
+                                      data-confirmar="¿Confirmas que realizaste el reembolso?">
+
+                                    <label class="ev-field">
+
+                                        <span>Pago original</span>
+
+                                        <select name="pago_origen_id"
+                                                data-selector-importe
+                                                required>
+
+                                            <option value="">Seleccionar pago</option>
+
+                                            <% reembolsables.forEach(p => { %>
+
+                                                <option value="<%= p.id %>"
+                                                        data-max="<%= p.maximo %>">
+
+                                                    #<%= p.id %> ·
+                                                    <%= p.metodo_pago %> ·
+                                                    <%= p.nombre_pagador %>
+
+                                                </option>
+
+                                            <% }) %>
+
+                                        </select>
+
+                                    </label>
+
+                                    <label class="ev-field">
+
+                                        <span>Importe devuelto ($)</span>
+
+                                        <input type="number"
+                                               name="monto"
+                                               data-input-importe
+                                               min="0.01"
+                                               step="0.01"
+                                               required>
+
+                                        <small data-saldo-importe
+                                               class="op-muted"></small>
+
+                                    </label>
+
+                                    <label class="op-check">
+
+                                        <input type="checkbox"
+                                               name="devolucion_realizada"
+                                               value="1"
+                                               required>
+
+                                        Confirmo que realicé el reembolso
+                                        al pagador original.
+
+                                    </label>
+
+                                    <button type="submit"
+                                            class="ev-btn ev-primary"
+                                            <%= turnoAbierto ? '' : 'disabled' %>>
+                                        Registrar reembolso
+                                    </button>
+
+                                </form>
+
+                            </section>
+
+                        <% } %>
+
+                    <% } %>
+
+                    <!-- HISTORIAL DE SUSTITUCIONES -->
+                    <section class="op-panel">
+
+                        <h2>Historial de sustituciones</h2>
+
+                        <% if (!historial.length) { %>
+
+                            <p class="op-nota">
+                                No se han registrado sustituciones.
+                            </p>
+
+                        <% } else { %>
+
+                            <div class="rt-historial">
+
+                                <% historial.forEach(s => { %>
+
+                                    <article class="rt-sustitucion">
+
+                                        <div class="rt-sustitucion-unidad">
+
+                                            <div class="rt-mini-foto">
+                                                <span>Sin foto</span>
+
+                                                <% if (imagenValida(s.imagen_anterior)) { %>
+
+                                                    <img src="<%= s.imagen_anterior %>"
+                                                         alt="<%= s.nombre_anterior %>">
+
+                                                <% } %>
+                                            </div>
+
+                                            <small>UNIDAD ANTERIOR</small>
+                                            <strong><%= s.codigo_anterior %></strong>
+                                            <p><%= s.nombre_anterior %></p>
+
+                                        </div>
+
+                                        <span class="rt-flecha">→</span>
+
+                                        <div class="rt-sustitucion-unidad">
+
+                                            <div class="rt-mini-foto">
+                                                <span>Sin foto</span>
+
+                                                <% if (imagenValida(s.imagen_nueva)) { %>
+
+                                                    <img src="<%= s.imagen_nueva %>"
+                                                         alt="<%= s.nombre_nuevo %>">
+
+                                                <% } %>
+                                            </div>
+
+                                            <small>UNIDAD SUSTITUTA</small>
+                                            <strong><%= s.codigo_nuevo %></strong>
+                                            <p><%= s.nombre_nuevo %></p>
+
+                                        </div>
+
+                                        <div class="rt-sustitucion-nota">
+
+                                            <strong><%= s.fecha_texto %></strong>
+                                            <p><%= s.motivo %></p>
+
+                                        </div>
+
+                                    </article>
+
+                                <% }) %>
+
+                            </div>
+
+                        <% } %>
+
+                    </section>
+
+                    <% if (
+                        !admin &&
+                        ['reservada', 'en_uso'].includes(renta.estado)
+                    ) { %>
+
+                        <p class="op-nota">
+                            Las sustituciones requieren autorización administrativa.
+                        </p>
+
+                    <% } %>
+
+                <% } %>
+
+            </div>
+        </main>
+    </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,470 @@
+
+/* ==========================================
+   SNACKS & MORE — RENTAS A DOMICILIO
+   ========================================== */
+
+.rentas-page {
+    --rt-gold: #a4864f;
+    --rt-green: #64866e;
+    --rt-red: #a64b4b;
+}
+
+.rentas-page [hidden] {
+    display: none !important;
+}
+
+/* BUSCADOR */
+
+.rt-busqueda {
+    flex: 1 1 230px;
+    background: #fbfaf8 !important;
+}
+
+/* ESTADOS */
+
+.rentas-page .ev-estado.reservada {
+    background: #f5eee0;
+    color: #94753f;
+}
+
+.rentas-page .ev-estado.en_uso {
+    background: #eaf0f6;
+    color: #56738f;
+}
+
+.rentas-page .ev-estado.finalizada {
+    background: #e8f0e9;
+    color: #52745a;
+}
+
+.rentas-page .ev-estado.cancelada {
+    background: #f8eae7;
+    color: #a64b4b;
+}
+
+/* CATÁLOGO DE RENTAS */
+
+.rt-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+}
+
+.rt-card {
+    min-width: 0;
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 17px;
+    box-shadow: var(--shadow);
+    animation: rt-aparecer .35s ease both;
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.rt-card:hover {
+    border-color: #d9cfb9;
+    box-shadow: 0 15px 30px #26312c10;
+}
+
+/* FOTOGRAFÍAS */
+
+.rt-foto {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #efeee8;
+    border-bottom: 1px solid var(--border);
+}
+
+.rt-foto > span,
+.rt-mini-foto > span {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: #a39b86;
+    font-size: 12px;
+}
+
+.rt-foto img,
+.rt-mini-foto img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 12px;
+    background: #f7f6f2;
+    object-fit: contain;
+}
+
+.rt-foto-etiqueta {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 2;
+}
+
+/* INFORMACIÓN DE TARJETAS */
+
+.rt-card-body {
+    min-width: 0;
+    padding: 22px;
+}
+
+.rt-referencia {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    color: var(--rt-gold);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.rt-referencia span:last-child {
+    padding: 5px 8px;
+    background: #f3f2ec;
+    border-radius: 6px;
+}
+
+.rt-card h3 {
+    margin: 13px 0 17px;
+    font-family: "Manrope", sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -.6px;
+    overflow-wrap: anywhere;
+}
+
+.rt-card .op-datos {
+    gap: 13px;
+}
+
+.rt-card .op-datos dd {
+    font-size: 12px;
+}
+
+.rt-card .ev-acciones {
+    margin-top: 15px;
+}
+
+.rt-card .ev-acciones > a {
+    min-width: 0;
+    white-space: normal;
+}
+
+/* ESTADO DEL PROCESO */
+
+.rt-siguiente {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    padding: 15px;
+    margin-top: 17px;
+    background: #f7f2e7;
+    border: 1px solid #eae0cc;
+    border-radius: 10px;
+    color: #94753f;
+}
+
+.rt-siguiente small {
+    display: block;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .8px;
+}
+
+.rt-siguiente strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.rt-siguiente.rt-completo {
+    background: #edf4ed;
+    border-color: #d4e3d5;
+    color: #52745a;
+}
+
+.rt-siguiente-grande {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin: 0 0 20px;
+    padding: 18px 22px;
+}
+
+.rt-siguiente-grande strong {
+    margin-top: 7px;
+    font-size: 16px;
+}
+
+.rt-siguiente-grande > span {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* REGISTRO */
+
+.rt-consultar {
+    margin-top: 17px;
+}
+
+.rt-foto-opcion img {
+    object-fit: contain;
+    padding: 5px;
+}
+
+.rt-opcion-brin .ev-foto-marco img {
+    object-fit: contain;
+    padding: 5px;
+}
+
+.rt-opcion-brin .rt-precio-opcion {
+    font-family: "Manrope", sans-serif;
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--dark);
+}
+
+.rt-opcion-brin .rt-garantia-opcion {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--rt-gold);
+}
+
+/* DETALLE DE RENTA */
+
+.rt-detalle-general {
+    display: grid;
+    grid-template-columns: minmax(200px, .85fr) minmax(0, 1.15fr);
+    align-items: start;
+    gap: 23px;
+}
+
+.rt-foto-detalle {
+    aspect-ratio: 4 / 3;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+}
+
+.rt-detalle-info {
+    min-width: 0;
+}
+
+/* NAVEGACIÓN INTERNA */
+
+.rt-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px;
+    margin-bottom: 22px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: white;
+    box-shadow: var(--shadow);
+}
+
+.rt-tabs a {
+    flex: 1 1 140px;
+    min-width: 0;
+    padding: 13px 15px;
+    border-radius: 9px;
+    color: #748076;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    transition: background .2s ease, color .2s ease;
+}
+
+.rt-tabs a:hover {
+    background: #f3f4ef;
+    color: var(--dark);
+}
+
+.rt-tabs a.activo {
+    background: var(--dark);
+    color: white;
+}
+
+/* OPERACIONES EXCEPCIONALES */
+
+.rt-excepciones > summary {
+    cursor: pointer;
+    color: #718075;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.rt-cancelacion {
+    padding-top: 20px;
+    margin-top: 20px;
+    border-top: 1px solid var(--border);
+}
+
+.rt-btn-danger {
+    color: var(--rt-red);
+    border-color: #e9ceca;
+    background: #fbefed;
+}
+
+.rt-btn-danger:hover {
+    background: #f4dfdc;
+}
+
+/* HISTORIAL DE SUSTITUCIONES */
+
+.rt-historial {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.rt-sustitucion {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    padding: 17px;
+    background: #fbfaf7;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+}
+
+.rt-sustitucion-unidad {
+    min-width: 0;
+}
+
+.rt-mini-foto {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+    background: #efeee8;
+    border-radius: 9px;
+    margin-bottom: 12px;
+}
+
+.rt-sustitucion-unidad small {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--rt-gold);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .7px;
+}
+
+.rt-sustitucion-unidad strong {
+    font-size: 13px;
+}
+
+.rt-sustitucion-unidad p,
+.rt-sustitucion-nota p {
+    color: var(--muted);
+    margin: 7px 0 0;
+    font-size: 12px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.rt-flecha {
+    color: var(--rt-gold);
+    font-size: 23px;
+    text-align: center;
+}
+
+.rt-sustitucion-nota {
+    grid-column: 1 / -1;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+.rt-sustitucion-nota strong {
+    font-size: 11px;
+    color: var(--rt-green);
+}
+
+/* ANIMACIONES */
+
+@keyframes rt-aparecer {
+    from {
+        opacity: 0;
+        transform: translateY(9px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1250px) and (min-width: 981px) {
+    .rt-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .rt-detalle-general {
+        grid-template-columns: 1fr;
+    }
+
+    .rt-foto-detalle {
+        max-width: 500px;
+        width: 100%;
+    }
+}
+
+@media (max-width: 800px) {
+    .rt-grid,
+    .rt-detalle-general {
+        grid-template-columns: 1fr;
+    }
+
+    .rt-foto-detalle {
+        aspect-ratio: 16 / 10;
+    }
+}
+
+@media (max-width: 550px) {
+    .rt-card-body {
+        padding: 17px;
+    }
+
+    .rt-card h3 {
+        font-size: 19px;
+    }
+
+    .rt-siguiente-grande {
+        padding: 16px;
+    }
+
+    .rt-tabs {
+        gap: 5px;
+    }
+
+    .rt-tabs a {
+        flex: 1 1 100%;
+    }
+
+    .rt-sustitucion {
+        padding: 12px;
+        gap: 9px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rentas-page *,
+    .rentas-page *::before,
+    .rentas-page *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+    }
+}

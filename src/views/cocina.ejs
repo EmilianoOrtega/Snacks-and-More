@@ -1,0 +1,285 @@
+
+<% if (usuario.rol === 'admin') { %>
+
+    <%- include('admin_ordenes', { usuario }) %>
+
+<% } else { %>
+
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <meta name="theme-color" content="#202826">
+
+    <title>Cocina | Snacks & More</title>
+
+    <link rel="preconnect"
+          href="https://fonts.googleapis.com">
+
+    <link rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/cocina.css">
+
+    <script src="/js/cocina.js" defer></script>
+</head>
+
+<body data-rol="<%= usuario.rol %>">
+
+    <!-- ENCABEZADO -->
+
+    <header class="encabezado">
+
+        <a href="/" class="marca">
+
+            <div class="marca-icono">
+
+                <img src="/img/logo.jpg"
+                     alt="Snacks & More">
+
+            </div>
+
+            <div>
+                <h1>Snacks & More</h1>
+                <p>ESTACIÓN DE COCINA</p>
+            </div>
+
+        </a>
+
+        <div class="encabezado-derecha">
+
+            <div class="usuario">
+
+                <span class="usuario-avatar">
+                    <%= String(usuario.nombre || 'C')
+                        .charAt(0).toUpperCase() %>
+                </span>
+
+                <div>
+                    <strong>
+                        <%= usuario.nombre %>
+                        <%= usuario.apellido %>
+                    </strong>
+
+                    <small>Personal de cocina</small>
+                </div>
+
+            </div>
+
+            <a href="/" class="btn-regresar">
+                Panel ↗
+            </a>
+
+            <a href="/logout" class="btn-regresar">
+                Cerrar sesión
+            </a>
+
+        </div>
+
+    </header>
+
+    <main class="contenedor-cocina">
+
+        <!-- ENCABEZADO DEL MÓDULO -->
+
+        <div class="bienvenida">
+
+            <div>
+                <p class="eyebrow">
+                    RESTAURANTE / PREPARACIÓN
+                </p>
+
+                <h2>Comandas de cocina</h2>
+
+                <p>
+                    Prepara los pedidos en orden de llegada.
+                    Los platillos pagados aparecerán automáticamente.
+                </p>
+            </div>
+
+            <button type="button"
+                    id="actualizarComandas"
+                    class="btn-actualizar">
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+
+                    <path d="M20 7v5h-5M4 17v-5h5"/>
+                    <path d="M6 7a7 7 0 0 1 11-1l3 6M4 12l3 6a7 7 0 0 0 11-1"/>
+
+                </svg>
+
+                Actualizar
+
+            </button>
+
+        </div>
+
+        <%
+            const estadosCocina = [
+                {
+                    clase: 'pendiente',
+                    titulo: 'Pendientes',
+                    descripcion: 'Por comenzar',
+                    sufijo: 'Pendientes',
+                    numero: '01'
+                },
+                {
+                    clase: 'preparando',
+                    titulo: 'Preparando',
+                    descripcion: 'En proceso de preparación',
+                    sufijo: 'Preparando',
+                    numero: '02'
+                },
+                {
+                    clase: 'listo',
+                    titulo: 'Listos',
+                    descripcion: 'Preparación terminada',
+                    sufijo: 'Listos',
+                    numero: '03'
+                }
+            ];
+        %>
+
+        <!-- INDICADORES -->
+
+        <section class="indicadores"
+                 aria-label="Resumen de comandas">
+
+            <% estadosCocina.forEach(estado => { %>
+
+                <article class="indicador indicador-<%= estado.clase %>">
+
+                    <div class="indicador-superior">
+
+                        <span>
+                            <%= estado.titulo %>
+                        </span>
+
+                        <small>
+                            <%= estado.numero %>
+                        </small>
+
+                    </div>
+
+                    <strong id="resumen<%= estado.sufijo %>">
+                        —
+                    </strong>
+
+                    <p>
+                        Partidas de productos
+                    </p>
+
+                </article>
+
+            <% }) %>
+
+        </section>
+
+        <!-- BARRA DE CONEXIÓN -->
+
+        <div class="barra-estado">
+
+            <span id="estadoConexion"
+                  data-estado="cargando"
+                  role="status">
+
+                Conectando...
+
+            </span>
+
+            <span class="actualizacion-automatica">
+                Actualización automática cada 5 segundos
+            </span>
+
+        </div>
+
+        <p id="mensajeCocina"
+           class="mensaje-cocina"
+           role="alert"
+           hidden>
+        </p>
+
+        <!-- TABLERO DE COMANDAS -->
+
+        <div class="tablero">
+
+            <% estadosCocina.forEach(estado => { %>
+
+                <section class="columna columna-<%= estado.sufijo.toLowerCase() %>">
+
+                    <div class="columna-titulo">
+
+                        <div class="columna-titulo-info">
+
+                            <span class="estado-punto"></span>
+
+                            <div>
+
+                                <h3>
+                                    <%= estado.titulo %>
+                                </h3>
+
+                                <p>
+                                    <%= estado.descripcion %>
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                        <span class="columna-cantidad"
+                              id="cantidad<%= estado.sufijo %>">
+
+                            —
+
+                        </span>
+
+                    </div>
+
+                    <div id="columna<%= estado.sufijo %>"
+                         class="lista-comandas">
+
+                        <p class="sin-comandas">
+                            Consultando comandas...
+                        </p>
+
+                    </div>
+
+                </section>
+
+            <% }) %>
+
+        </div>
+
+        <footer class="nota-cocina">
+
+            <strong>Flujo de trabajo:</strong>
+
+            Pendiente → Preparando → Listo → Entregado.
+
+            El repartidor recibirá la orden cuando todos
+            sus productos no cancelados estén listos.
+
+        </footer>
+
+    </main>
+
+</body>
+</html>
+
+<% } %>

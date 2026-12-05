@@ -1,0 +1,629 @@
+
+/* ==========================================
+   SNACKS & MORE — GESTOR DE IMÁGENES
+   ========================================== */
+
+.imagen-dialog [hidden] {
+    display: none !important;
+}
+
+.imagen-dialog {
+    width: calc(100% - 32px);
+    max-width: 540px;
+    max-height: 92dvh;
+    padding: 0;
+    overflow: auto;
+
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: white;
+    color: var(--text);
+
+    box-shadow: 0 25px 90px #101b1540;
+}
+
+.imagen-dialog[open] {
+    animation: imagen-aparecer .25s var(--ease) both;
+}
+
+.imagen-dialog::backdrop {
+    background: rgba(20, 30, 24, .55);
+    backdrop-filter: blur(5px);
+}
+
+/* ENCABEZADO */
+
+.imagen-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 15px;
+    padding: 24px 26px;
+
+    border-bottom: 1px solid var(--border);
+}
+
+.imagen-header h2 {
+    margin: 0 0 8px;
+    font-family: "Manrope", sans-serif;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -.8px;
+}
+
+.imagen-header p:not(.eyebrow) {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.imagen-close {
+    width: 33px;
+    height: 33px;
+    flex-shrink: 0;
+
+    border: 0;
+    border-radius: 9px;
+    background: #f3f3ef;
+    color: var(--muted);
+    font-size: 23px;
+}
+
+.imagen-body {
+    padding: 24px 26px;
+}
+
+/* VISTA PREVIA */
+
+.imagen-preview {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    height: 235px;
+    overflow: hidden;
+
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    background: #f4f3ee;
+}
+
+.imagen-preview img {
+    width: 100%;
+    height: 100%;
+    padding: 12px;
+    object-fit: contain;
+}
+
+#imagenPlaceholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 13px;
+
+    color: #a59d86;
+    font-size: 12px;
+}
+
+#imagenPlaceholder svg {
+    width: 48px;
+    height: 48px;
+}
+
+/* ZONA DE CARGA */
+
+.imagen-drop {
+    position: relative;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+
+    margin-top: 18px;
+    padding: 24px 15px;
+
+    border: 1.5px dashed #cbd2c8;
+    border-radius: 13px;
+    background: #fafaf6;
+
+    cursor: pointer;
+    text-align: center;
+
+    transition:
+        background .2s ease,
+        border-color .2s ease,
+        transform .2s var(--ease);
+}
+
+.imagen-drop:hover,
+.imagen-drop.arrastrando,
+.imagen-drop:focus-within {
+    border-color: #b49b69;
+    background: #f5f0e4;
+}
+
+.imagen-drop.arrastrando {
+    transform: scale(1.015);
+}
+
+.imagen-drop input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+}
+
+.imagen-drop svg {
+    width: 25px;
+    height: 25px;
+    color: #a58b5f;
+}
+
+.imagen-drop strong {
+    font-size: 12px;
+    color: var(--dark);
+}
+
+.imagen-drop small,
+.imagen-nota {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+#imagenArchivoNombre {
+    color: #52745a;
+    font-size: 11px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+#imagenArchivoNombre:empty {
+    display: none;
+}
+
+.imagen-nota {
+    margin: 14px 0 0;
+}
+
+/* MENSAJES */
+
+.imagen-mensaje {
+    margin-top: 15px;
+    padding: 12px 14px;
+
+    border: 1px solid #d4e3d5;
+    border-radius: 9px;
+
+    background: #edf4ed;
+    color: #50735a;
+
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.imagen-mensaje.is-error {
+    border-color: #edd1cd;
+    background: #fbefed;
+    color: #a64b4b;
+}
+
+/* BOTONES */
+
+.imagen-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+
+    padding: 17px 26px;
+
+    border-top: 1px solid var(--border);
+    background: white;
+}
+
+.imagen-footer-actions {
+    display: flex;
+    gap: 9px;
+}
+
+.imagen-btn,
+.imagen-accion {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+
+    padding: 11px 14px;
+
+    border: 1px solid transparent;
+    border-radius: 10px;
+
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+
+    cursor: pointer;
+
+    transition:
+        background .2s ease,
+        border-color .2s ease,
+        transform .2s var(--ease);
+}
+
+.imagen-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+}
+
+.imagen-primary {
+    background: var(--dark);
+    color: white;
+}
+
+.imagen-primary:hover {
+    background: #3a4940;
+}
+
+.imagen-secondary {
+    background: white;
+    border-color: var(--border);
+    color: var(--dark);
+}
+
+.imagen-danger {
+    padding-left: 0;
+    background: transparent;
+    color: #a64b4b;
+}
+
+.imagen-btn:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+/* BOTÓN DENTRO DE LOS CATÁLOGOS */
+
+.imagen-accion {
+    min-height: 33px;
+    padding: 8px 11px;
+
+    border-color: var(--border);
+    background: white;
+    color: #847452;
+
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.imagen-accion:hover {
+    background: #f5f1e8;
+    border-color: var(--accent);
+}
+
+.producto-imagen-accion {
+    width: 100%;
+    margin-top: 9px;
+}
+
+/* FOTOGRAFÍA DE INGREDIENTES */
+
+.ing-avatar {
+    position: relative;
+    overflow: hidden;
+}
+
+.ing-avatar .ingrediente-miniatura {
+    position: absolute;
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+
+    padding: 3px;
+
+    object-fit: contain;
+    background: #f4f1e9;
+}
+
+@keyframes imagen-aparecer {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@media (max-width: 550px) {
+    .imagen-header,
+    .imagen-body,
+    .imagen-footer {
+        padding: 18px;
+    }
+
+    .imagen-preview {
+        height: 205px;
+    }
+
+    .imagen-footer-actions {
+        width: 100%;
+    }
+
+    .imagen-footer-actions button {
+        flex: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .imagen-dialog[open] {
+        animation: none;
+    }
+
+    .imagen-dialog *,
+    .imagen-accion {
+        transition: none;
+    }
+}
+
+
+/* ==========================================
+   CORRECCIÓN DE ACCIONES DEL CATÁLOGO
+   ========================================== */
+
+/* PRODUCTOS */
+
+.productos-page .producto-acciones {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    align-items: stretch;
+    gap: 9px;
+
+    width: 100%;
+    margin-top: 16px;
+}
+
+.productos-page .producto-editar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+
+    padding: 10px 12px;
+
+    border: 1px solid var(--dark);
+    border-radius: 10px;
+
+    background: var(--dark);
+    color: white;
+
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.productos-page .producto-editar svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    color: var(--accent);
+}
+
+.productos-page .producto-editar:hover {
+    background: #3a4940;
+    border-color: #3a4940;
+}
+
+/* BOTÓN ELIMINAR */
+
+.productos-page .producto-eliminar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    margin: 0;
+
+    border: 1px solid #ead4d0;
+    border-radius: 10px;
+
+    background: #fcf3f1;
+    color: #a64b4b;
+
+    transition:
+        background .2s ease,
+        border-color .2s ease,
+        transform .2s ease;
+}
+
+.productos-page .producto-eliminar svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.productos-page .producto-eliminar:hover {
+    background: #f4dfdc;
+    border-color: #d8aaa4;
+    color: #963c3c;
+    transform: translateY(-2px);
+}
+
+/* BOTÓN DE IMAGEN INDEPENDIENTE */
+
+.productos-page .producto-imagen-accion {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+
+    margin: 9px 0 0;
+    padding: 10px 12px;
+
+    border: 1px solid #e3ded1;
+    border-radius: 10px;
+
+    background: #fbfaf7;
+    color: #8f7a51;
+
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+
+    white-space: normal;
+    text-align: center;
+
+    transition:
+        background .2s ease,
+        border-color .2s ease;
+}
+
+.productos-page .producto-imagen-accion svg {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+}
+
+.productos-page .producto-imagen-accion:hover {
+    background: #f3ede0;
+    border-color: var(--accent);
+}
+
+/* ==========================================
+   INGREDIENTES — ACCIONES COMPACTAS
+   ========================================== */
+
+.ingredientes-page .ing-acciones-compactas {
+    display: grid;
+    grid-template-columns: repeat(3, 36px);
+    align-items: center;
+    justify-content: start;
+    gap: 7px;
+
+    width: max-content;
+}
+
+.ingredientes-page .ing-acciones-compactas button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+    min-width: 36px;
+
+    margin: 0;
+    padding: 0;
+
+    border-radius: 9px;
+
+    transition:
+        background .2s ease,
+        border-color .2s ease,
+        transform .2s ease;
+}
+
+.ingredientes-page .ing-acciones-compactas svg {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+}
+
+/* EDITAR INGREDIENTE */
+
+.ingredientes-page .ing-acciones-compactas .ing-edit {
+    background: #f0f3ee;
+    border: 1px solid #dce4da;
+    color: #64866e;
+}
+
+.ingredientes-page .ing-acciones-compactas .ing-edit:hover {
+    background: #e3ebe0;
+    border-color: #a9bfa8;
+}
+
+/* IMAGEN DEL INGREDIENTE */
+
+.ingredientes-page .ing-acciones-compactas .ing-imagen-accion {
+    background: #f7f3ea;
+    border: 1px solid #e9dfc9;
+    color: #a4864f;
+}
+
+.ingredientes-page .ing-acciones-compactas .ing-imagen-accion:hover {
+    background: #eee5d1;
+    border-color: var(--accent);
+}
+
+/* ELIMINAR INGREDIENTE */
+
+.ingredientes-page .ing-acciones-compactas .ing-delete {
+    background: #fcf3f1;
+    border: 1px solid #ead4d0;
+    color: #a64b4b;
+}
+
+.ingredientes-page .ing-acciones-compactas .ing-delete:hover {
+    background: #f4dfdc;
+    border-color: #d8aaa4;
+}
+
+/* EFECTO AL PASAR EL CURSOR */
+
+.ingredientes-page .ing-acciones-compactas button:hover {
+    transform: translateY(-2px);
+}
+
+/* MINIATURAS */
+
+.ingredientes-page .ing-avatar {
+    width: 46px;
+    height: 46px;
+
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.ingredientes-page .ing-avatar .ingrediente-miniatura {
+    padding: 3px;
+    object-fit: contain;
+}
+
+/* EVITAR DESBORDAMIENTOS */
+
+.productos-page .producto-body {
+    min-width: 0;
+}
+
+.productos-page .producto-editar span,
+.productos-page .producto-imagen-accion span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .productos-page .producto-acciones button,
+    .productos-page .producto-imagen-accion,
+    .ingredientes-page .ing-acciones-compactas button {
+        transition: none;
+        transform: none !important;
+    }
+}

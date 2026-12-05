@@ -1,0 +1,177 @@
+
+<%
+    const gruposMenu = [
+        {
+            titulo: 'GENERAL',
+            enlaces: [
+                ['01', 'Resumen general', '/', 'inicio']
+            ]
+        },
+        {
+            titulo: 'RESTAURANTE',
+            enlaces: [
+                ['02', 'Supervisión de órdenes', '/admin/ordenes', 'ordenes'],
+                ['03', 'Gestión de mesas', '/admin/mesas', 'mesas'],
+                ['04', 'Catálogo y menú', '/admin/productos', 'productos'],
+                ['05', 'Ingredientes y extras', '/admin/ingredientes', 'ingredientes']
+            ]
+        },
+        {
+            titulo: 'EVENTOS Y BRINCOLINES',
+            enlaces: [
+                ['06', 'Gestión de salones', '/admin/salones', 'salones'],
+                ['07', 'Reservaciones de eventos', '/caja/eventos', 'eventos'],
+                ['08', 'Inventario de brincolines', '/admin/brincolines', 'brincolines'],
+                ['09', 'Rentas de brincolines', '/caja/brincolines', 'rentas'],
+                ['10', 'Asignaciones a salones', '/admin/brincolines/asignaciones', 'asignaciones']
+            ]
+        },
+        {
+            titulo: 'ADMINISTRACIÓN',
+            enlaces: [
+                ['11', 'Mi caja', '/caja/turno', 'turno'],
+                ['12', 'Cortes de caja', '/admin/caja/cortes', 'cortes'],
+                ['13', 'Personal', '/users', 'personal']
+            ]
+        }
+    ];
+%>
+
+<button
+    type="button"
+    class="sidebar-backdrop"
+    id="sidebarBackdrop"
+    aria-label="Cerrar menú"
+    tabindex="-1"
+></button>
+
+<aside class="sidebar" id="sidebar">
+
+    <!-- MARCA -->
+    <div class="sidebar-header">
+
+        <a href="/" class="brand">
+
+            <span class="brand-logo">
+                <img src="/img/logo.jpg" alt="Snacks & More">
+            </span>
+
+            <span class="brand-copy">
+                <strong>Snacks & More</strong>
+                <small>MANAGEMENT SYSTEM</small>
+            </span>
+
+        </a>
+
+        <button
+            type="button"
+            class="sidebar-close"
+            id="sidebarClose"
+            aria-label="Cerrar menú"
+        >
+            ×
+        </button>
+
+    </div>
+
+    <!-- NAVEGACIÓN -->
+    <div class="sidebar-scroll">
+
+        <% gruposMenu.forEach(grupo => { %>
+
+            <div class="menu-group">
+
+                <p class="menu-heading">
+                    <%= grupo.titulo %>
+                </p>
+
+                <nav aria-label="<%= grupo.titulo %>">
+
+                    <% grupo.enlaces.forEach(enlace => { %>
+
+                        <%
+                            const [numero, titulo, ruta, clave] = enlace;
+                            const activo = paginaActiva === clave;
+                        %>
+
+                        <% if (ruta) { %>
+
+                            <a
+                                href="<%= ruta %>"
+                                class="menu-link <%= activo ? 'active' : '' %>"
+                                <% if (activo) { %>
+                                    aria-current="page"
+                                <% } %>
+                            >
+                                <span class="menu-number">
+                                    <%= numero %>
+                                </span>
+
+                                <span>
+                                    <%= titulo %>
+                                </span>
+
+                                <% if (activo) { %>
+                                    <span class="active-indicator"></span>
+                                <% } %>
+
+                            </a>
+
+                        <% } else { %>
+
+                            <div
+                                class="menu-link menu-disabled"
+                                aria-disabled="true"
+                            >
+                                <span class="menu-number">
+                                    <%= numero %>
+                                </span>
+
+                                <span>
+                                    <%= titulo %>
+                                </span>
+
+                                <small>Pronto</small>
+
+                            </div>
+
+                        <% } %>
+
+                    <% }) %>
+
+                </nav>
+
+            </div>
+
+        <% }) %>
+
+    </div>
+
+    <!-- USUARIO -->
+    <div class="sidebar-footer">
+
+        <div class="sidebar-user">
+
+            <span class="user-avatar">
+                <%= String(usuario.nombre || 'A').charAt(0).toUpperCase() %>
+            </span>
+
+            <span class="user-details">
+                <strong>
+                    <%= usuario.nombre %>
+                    <%= usuario.apellido %>
+                </strong>
+
+                <small>Administrador</small>
+            </span>
+
+        </div>
+
+        <a href="/logout" class="logout-link">
+            <span class="logout-symbol" aria-hidden="true">↗</span>
+            Cerrar sesión
+        </a>
+
+    </div>
+
+</aside>

@@ -1,0 +1,881 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#202826">
+
+    <title>Catálogo y menú | Snacks & More</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/admin_productos.css">
+    <link rel="stylesheet" href="/css/upload_imagen.css">
+
+    <script src="/js/dashboard.js" defer></script>
+    <script src="/js/admin_productos.js" defer></script>
+    <script src="/js/upload_imagen.js" defer></script>
+</head>
+
+<body class="productos-page">
+
+<%
+    const categorias = {
+        comida: 'Comida',
+        snack: 'Snacks',
+        bebida: 'Bebidas'
+    };
+
+    const activos = productos.filter(
+        p => Number(p.activo) === 1
+    ).length;
+
+    const resumen = [
+        ['Productos registrados', productos.length, 'Total del catálogo'],
+        ['Productos activos', activos, 'Disponibles en el menú'],
+        ['Productos inactivos', productos.length - activos, 'Fuera de servicio']
+    ];
+%>
+
+<div class="app-layout">
+
+    <%- include('partials/admin_sidebar', {
+        usuario,
+        paginaActiva: 'productos'
+    }) %>
+
+    <div class="workspace">
+
+        <!-- BARRA SUPERIOR -->
+        <header class="topbar">
+
+            <button type="button"
+                    id="menuToggle"
+                    class="menu-toggle"
+                    aria-label="Abrir menú"
+                    aria-controls="sidebar"
+                    aria-expanded="false">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+
+            <div class="topbar-path">
+                <span>Restaurante</span>
+                <span class="path-divider">/</span>
+                <strong>Catálogo y menú</strong>
+            </div>
+
+            <div class="topbar-right">
+                <span class="topbar-dot"></span>
+                <span>Administración</span>
+            </div>
+
+        </header>
+
+        <main class="content">
+            <div class="content-inner">
+
+                <!-- ENCABEZADO -->
+                <div class="page-heading productos-heading">
+
+                    <div>
+                        <p class="eyebrow">RESTAURANTE</p>
+                        <h1>Catálogo y menú</h1>
+                        <p class="page-subtitle">
+                            Administra tus productos, precios y recetas.
+                        </p>
+                    </div>
+
+                    <button type="button"
+                            class="prod-btn prod-primary"
+                            id="nuevoProducto">
+                        <span class="prod-plus">+</span>
+                        Nuevo producto
+                    </button>
+
+                </div>
+
+                <!-- MENSAJES -->
+                <% if (mensaje || error) { %>
+
+                    <div class="prod-alert <%= error ? 'is-error' : '' %>"
+                         role="status">
+
+                        <span><%= error || mensaje %></span>
+
+                        <button type="button"
+                                id="cerrarMensaje"
+                                aria-label="Cerrar mensaje">
+                            ×
+                        </button>
+
+                    </div>
+
+                <% } %>
+
+                <!-- INDICADORES -->
+                <section class="prod-resumen"
+                         aria-label="Resumen del catálogo">
+
+                    <% resumen.forEach((item, indice) => { %>
+
+                        <article class="prod-stat">
+
+                            <div class="prod-stat-top">
+                                <span><%= item[0] %></span>
+                                <small>0<%= indice + 1 %></small>
+                            </div>
+
+                            <strong><%= item[1] %></strong>
+                            <p><%= item[2] %></p>
+
+                        </article>
+
+                    <% }) %>
+
+                </section>
+
+                <!-- FILTROS -->
+                <section class="prod-filtros">
+
+                    <div class="prod-filtro-header">
+
+                        <div>
+                            <h2>Menú actual</h2>
+                            <p>
+                                <span id="cantidadVisible">
+                                    <%= productos.length %>
+                                </span>
+                                de <%= productos.length %> productos
+                            </p>
+                        </div>
+
+                        <a href="/admin/ingredientes"
+                           class="prod-btn prod-secondary">
+                            Ingredientes y extras ↗
+                        </a>
+
+                    </div>
+
+                    <div class="prod-busqueda">
+
+                        <label class="prod-search">
+
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.7"
+                                 stroke-linecap="round"
+                                 aria-hidden="true">
+                                <circle cx="10.5" cy="10.5" r="6.5"/>
+                                <path d="m16 16 4 4"/>
+                            </svg>
+
+                            <input type="search"
+                                   id="buscarProducto"
+                                   placeholder="Buscar producto..."
+                                   aria-label="Buscar producto">
+
+                        </label>
+
+                        <select id="filtroEstado"
+                                class="prod-select"
+                                aria-label="Filtrar estado">
+                            <option value="todos">Todos los estados</option>
+                            <option value="1">Activos</option>
+                            <option value="0">Inactivos</option>
+                        </select>
+
+                    </div>
+
+                    <div class="prod-categorias">
+
+                        <% Object.entries({
+                            todos: 'Todos',
+                            ...categorias
+                        }).forEach(([clave, texto]) => { %>
+
+                            <button type="button"
+                                    class="prod-tab <%= clave === 'todos' ? 'active' : '' %>"
+                                    data-categoria-filtro="<%= clave %>"
+                                    aria-pressed="<%= clave === 'todos' %>">
+                                <%= texto %>
+                            </button>
+
+                        <% }) %>
+
+                    </div>
+
+                </section>
+
+                <!-- CATÁLOGO DE PRODUCTOS -->
+                <section class="productos-grid"
+                         id="catalogoProductos">
+
+                    <% productos.forEach(p => { %>
+
+                        <%
+                            const receta =
+                                ingredientesPorProducto[p.id] || [];
+
+                            const activo = Number(p.activo) === 1;
+
+                            const imagenValida =
+                                typeof p.imagen === 'string' &&
+                                p.imagen.startsWith('/img/') &&
+                                !p.imagen.includes('..') &&
+                                !p.imagen.includes('\\');
+
+                            const datosEdicion = {
+                                id: p.id,
+                                nombre: p.nombre,
+                                precio: p.precio,
+                                categoria: p.categoria,
+                                tipo_producto_id: p.tipo_producto_id,
+                                receta
+                            };
+                        %>
+
+                        <article class="producto-card"
+                                 data-nombre="<%= p.nombre %>"
+                                 data-tipo="<%= p.tipo_nombre || '' %>"
+                                 data-categoria="<%= p.categoria %>"
+                                 data-activo="<%= Number(p.activo) %>">
+
+                            <!-- FOTOGRAFÍA -->
+                            <div class="producto-imagen">
+
+                                <div class="producto-placeholder">
+
+                                    <svg viewBox="0 0 64 64"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.6"
+                                         stroke-linecap="round"
+                                         aria-hidden="true">
+                                        <path d="M9 35h46"/>
+                                        <path d="M13 35a19 19 0 0 1 38 0"/>
+                                        <path d="M32 12v4"/>
+                                        <path d="M17 43h30"/>
+                                    </svg>
+
+                                    <small>Sin imagen</small>
+
+                                </div>
+
+                                <% if (imagenValida) { %>
+                                    <img src="<%= p.imagen %>"
+                                         alt="<%= p.nombre %>"
+                                         loading="lazy">
+                                <% } %>
+
+                                <span class="producto-estado <%= activo ? 'activo' : 'inactivo' %>">
+                                    <i></i>
+                                    <%= activo ? 'Activo' : 'Inactivo' %>
+                                </span>
+
+                            </div>
+
+                            <!-- INFORMACIÓN -->
+                            <div class="producto-body">
+
+                                <div class="producto-categoria">
+                                    <%= categorias[p.categoria] || p.categoria %>
+                                </div>
+
+                                <div class="producto-titulo">
+
+                                    <h3><%= p.nombre %></h3>
+
+                                    <strong>
+                                        $<%= Number(p.precio).toFixed(2) %>
+                                    </strong>
+
+                                </div>
+
+                                <p class="producto-tipo">
+                                    <%= p.tipo_nombre || 'Sin tipo asignado' %>
+                                </p>
+
+                                <div class="producto-meta">
+
+                                    <span>
+                                        <%= receta.length %> ingredientes
+                                    </span>
+
+                                    <% if (Number(p.max_sabores) > 0) { %>
+                                        <span>
+                                            Hasta <%= p.max_sabores %> sabores
+                                        </span>
+                                    <% } %>
+
+                                </div>
+
+                                <!-- RECETA BASE -->
+                                <details class="producto-receta">
+
+                                    <summary>Ver receta base</summary>
+
+                                    <% if (!receta.length) { %>
+
+                                        <p>Sin receta registrada.</p>
+
+                                    <% } else { %>
+
+                                        <ul>
+                                            <% receta.forEach(ing => { %>
+
+                                                <li>
+
+                                                    <span>
+                                                        <strong>
+                                                            <%= ing.cantidad %>×
+                                                        </strong>
+                                                        <%= ing.nombre %>
+                                                    </span>
+
+                                                    <small class="<%= ing.tipo === 'fijo' ? 'fijo' : 'opcional' %>">
+                                                        <%= ing.tipo === 'fijo'
+                                                            ? 'Obligatorio'
+                                                            : 'Opcional' %>
+                                                    </small>
+
+                                                </li>
+
+                                            <% }) %>
+                                        </ul>
+
+                                    <% } %>
+
+                                </details>
+
+                                <!-- PRIMERA FILA DE ACCIONES -->
+                                <div class="producto-acciones">
+
+                                    <button type="button"
+                                            class="prod-btn prod-primary producto-editar"
+                                            data-editar="<%= JSON.stringify(datosEdicion) %>">
+
+                                        <svg viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.7"
+                                             stroke-linecap="round"
+                                             stroke-linejoin="round"
+                                             aria-hidden="true">
+                                            <path d="m15 5 4 4"/>
+                                            <path d="m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20H4z"/>
+                                        </svg>
+
+                                        <span>Editar producto</span>
+
+                                    </button>
+
+                                    <button type="button"
+                                            class="producto-eliminar"
+                                            data-eliminar="<%= p.id %>"
+                                            data-producto-nombre="<%= p.nombre %>"
+                                            title="Eliminar producto"
+                                            aria-label="Eliminar <%= p.nombre %>">
+
+                                        <svg viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.7"
+                                             stroke-linecap="round"
+                                             stroke-linejoin="round"
+                                             aria-hidden="true">
+                                            <path d="M4 7h16M9 7V4h6v3"/>
+                                            <path d="m6 7 1 14h10l1-14"/>
+                                            <path d="M10 11v6M14 11v6"/>
+                                        </svg>
+
+                                    </button>
+
+                                </div>
+
+                                <!-- SEGUNDA FILA: IMAGEN -->
+                                <button type="button"
+                                        class="imagen-accion producto-imagen-accion"
+                                        data-gestionar-imagen
+                                        data-tipo="productos"
+                                        data-id="<%= p.id %>"
+                                        data-nombre="<%= p.nombre %>"
+                                        data-imagen="<%= p.imagen || '' %>">
+
+                                    <svg viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.7"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round"
+                                         aria-hidden="true">
+                                        <rect x="3" y="3" width="18" height="18" rx="3"/>
+                                        <circle cx="8" cy="8" r="2"/>
+                                        <path d="m3 17 5-5 4 4 4-6 5 7"/>
+                                    </svg>
+
+                                    <span>Administrar imagen</span>
+
+                                </button>
+
+                            </div>
+
+                        </article>
+
+                    <% }) %>
+
+                </section>
+
+                <div class="productos-vacio"
+                     id="catalogoVacio"
+                     <%= productos.length ? 'hidden' : '' %>>
+                    <h3>No hay productos para mostrar</h3>
+                    <p>Registra un producto o modifica los filtros.</p>
+                </div>
+
+            </div>
+        </main>
+
+    </div>
+</div>
+
+<!-- ==========================================
+     REGISTRO Y EDICIÓN DE PRODUCTOS
+     ========================================== -->
+
+<dialog id="productoDialog"
+        class="prod-dialog prod-dialog-wide"
+        aria-labelledby="tituloProducto">
+
+    <header class="prod-dialog-header">
+
+        <div>
+            <p class="eyebrow">CATÁLOGO</p>
+            <h2 id="tituloProducto">Nuevo producto</h2>
+            <p>Configura los datos y la receta del producto.</p>
+        </div>
+
+        <button type="button"
+                class="prod-close"
+                data-cerrar-dialogo
+                aria-label="Cerrar">
+            ×
+        </button>
+
+    </header>
+
+    <form id="formProducto"
+          action="/admin/productos/add"
+          method="POST">
+
+        <div class="prod-dialog-body">
+
+            <div id="errorProducto"
+                 class="prod-form-error"
+                 role="alert"
+                 hidden></div>
+
+            <div class="prod-editor-grid">
+
+                <!-- INFORMACIÓN GENERAL -->
+                <section class="prod-editor-datos">
+
+                    <h3>01. Información general</h3>
+
+                    <label class="prod-field">
+                        <span>Nombre del producto</span>
+                        <input type="text"
+                               name="nombre"
+                               maxlength="100"
+                               placeholder="Ej. Hamburguesa doble"
+                               required>
+                    </label>
+
+                    <label class="prod-field">
+                        <span>Precio de venta ($)</span>
+                        <input type="number"
+                               name="precio"
+                               min="0"
+                               max="99999999.99"
+                               step="0.01"
+                               required>
+                        <small>
+                            Incluye los ingredientes de la receta base.
+                        </small>
+                    </label>
+
+                    <label class="prod-field">
+
+                        <span>Categoría</span>
+
+                        <select name="categoria"
+                                id="categoriaProducto"
+                                required>
+
+                            <option value="">Seleccionar categoría</option>
+
+                            <% Object.entries(categorias).forEach(([clave, texto]) => { %>
+                                <option value="<%= clave %>">
+                                    <%= texto %>
+                                </option>
+                            <% }) %>
+
+                        </select>
+
+                    </label>
+
+                    <label class="prod-field">
+
+                        <span>Tipo de producto</span>
+
+                        <select name="tipo_producto_id"
+                                id="tipoProducto"
+                                required>
+
+                            <option value="">Seleccionar tipo</option>
+
+                            <% tiposProducto.forEach(tipo => { %>
+                                <option value="<%= tipo.id %>"
+                                        data-categoria="<%= tipo.categoria %>"
+                                        data-sabores="<%= tipo.max_sabores %>">
+                                    <%= tipo.nombre %>
+                                </option>
+                            <% }) %>
+
+                        </select>
+
+                    </label>
+
+                    <div class="prod-info-box" id="avisoSabores">
+                        Selecciona un tipo de producto.
+                    </div>
+
+                </section>
+
+                <!-- RECETA -->
+                <section class="prod-editor-receta">
+
+                    <div class="receta-heading">
+
+                        <div>
+                            <h3>02. Receta base</h3>
+                            <p>Selecciona los ingredientes incluidos.</p>
+                        </div>
+
+                        <span id="totalSeleccionados">
+                            0 seleccionados
+                        </span>
+
+                    </div>
+
+                    <div id="avisoReceta"
+                         class="prod-warning"
+                         hidden>
+
+                        <p id="textoAvisoReceta"></p>
+
+                        <label class="prod-check">
+                            <input type="checkbox"
+                                   id="confirmarAjusteReceta">
+                            Revisé y acepto los ajustes de la receta.
+                        </label>
+
+                    </div>
+
+                    <div id="listaIngredientes"
+                         class="receta-lista"></div>
+
+                    <p id="mensajeIngredientes"
+                       class="receta-mensaje">
+                        Selecciona una categoría y un tipo.
+                    </p>
+
+                    <button type="button"
+                            id="btnNuevoIngrediente"
+                            class="prod-btn prod-secondary"
+                            disabled>
+                        + Registrar ingrediente compatible
+                    </button>
+
+                    <div class="prod-info-box">
+                        Los ingredientes obligatorios no podrán
+                        retirarse en caja. Los sabores y aderezos
+                        se seleccionarán al realizar la venta.
+                    </div>
+
+                </section>
+
+            </div>
+        </div>
+
+        <footer class="prod-dialog-footer">
+
+            <button type="button"
+                    class="prod-btn prod-secondary"
+                    data-cerrar-dialogo>
+                Cancelar
+            </button>
+
+            <button type="submit"
+                    class="prod-btn prod-primary"
+                    id="guardarProducto">
+                Guardar producto
+            </button>
+
+        </footer>
+
+    </form>
+</dialog>
+
+<!-- PLANTILLA DE INGREDIENTES -->
+<template id="plantillaIngrediente">
+
+    <article class="receta-item">
+
+        <label class="receta-identidad">
+
+            <input type="checkbox"
+                   class="usar-ingrediente"
+                   name="ingredientes">
+
+            <div>
+                <strong class="receta-nombre"></strong>
+                <small class="receta-precios"></small>
+            </div>
+
+        </label>
+
+        <div class="receta-controles">
+
+            <div>
+
+                <small class="receta-maximo"></small>
+
+                <div class="receta-cantidad">
+
+                    <button type="button"
+                            data-paso="-1"
+                            aria-label="Reducir cantidad">
+                        −
+                    </button>
+
+                    <input type="number"
+                           class="cantidad-ingrediente"
+                           min="1"
+                           step="1"
+                           value="1"
+                           aria-label="Cantidad base">
+
+                    <button type="button"
+                            data-paso="1"
+                            aria-label="Aumentar cantidad">
+                        +
+                    </button>
+
+                </div>
+
+            </div>
+
+            <label class="prod-check">
+                <input type="checkbox"
+                       name="obligatorios"
+                       class="obligatorio-ingrediente">
+                Obligatorio
+            </label>
+
+        </div>
+
+    </article>
+
+</template>
+
+<!-- ==========================================
+     REGISTRO RÁPIDO DE INGREDIENTES
+     ========================================== -->
+
+<dialog id="ingredienteRapidoDialog"
+        class="prod-dialog"
+        aria-labelledby="tituloIngredienteRapido">
+
+    <header class="prod-dialog-header">
+
+        <div>
+            <p class="eyebrow">REGISTRO RÁPIDO</p>
+            <h2 id="tituloIngredienteRapido">Nuevo ingrediente</h2>
+            <p id="compatibilidadRapida"></p>
+        </div>
+
+        <button type="button"
+                class="prod-close"
+                data-cerrar-dialogo
+                aria-label="Cerrar">
+            ×
+        </button>
+
+    </header>
+
+    <form id="formIngredienteRapido">
+
+        <div class="prod-dialog-body">
+
+            <div id="errorIngredienteRapido"
+                 class="prod-form-error"
+                 role="alert"
+                 hidden></div>
+
+            <label class="prod-field">
+                <span>Nombre</span>
+                <input type="text"
+                       name="nombre"
+                       maxlength="100"
+                       required>
+            </label>
+
+            <div class="prod-form-columns">
+
+                <label class="prod-field">
+                    <span>Precio base ($)</span>
+                    <input type="number"
+                           name="precio_base"
+                           min="0"
+                           max="99999999.99"
+                           step="0.01"
+                           value="0.00"
+                           required>
+                </label>
+
+                <label class="prod-field">
+                    <span>Precio extra ($)</span>
+                    <input type="number"
+                           name="precio_extra"
+                           min="0"
+                           max="99999999.99"
+                           step="0.01"
+                           value="0.00"
+                           required>
+                </label>
+
+            </div>
+
+            <div class="prod-config">
+
+                <label class="prod-switch">
+                    <span>Disponible como extra</span>
+                    <input type="checkbox"
+                           name="permite_extra"
+                           value="1"
+                           checked>
+                </label>
+
+                <label class="prod-field">
+                    <span>Máximo de porciones</span>
+                    <input type="number"
+                           name="max_extra"
+                           min="1"
+                           max="20"
+                           step="1"
+                           value="20"
+                           required>
+                </label>
+
+                <label class="prod-switch">
+                    <span>Es un sabor</span>
+                    <input type="checkbox"
+                           name="es_sabor"
+                           value="1">
+                </label>
+
+                <label class="prod-switch">
+                    <span>Es un aderezo</span>
+                    <input type="checkbox"
+                           name="es_aderezo"
+                           value="1">
+                </label>
+
+            </div>
+
+            <p class="prod-small">
+                El ingrediente se guardará en su propio catálogo,
+                incluso si después cancelas la edición del producto.
+            </p>
+
+        </div>
+
+        <footer class="prod-dialog-footer">
+
+            <button type="button"
+                    class="prod-btn prod-secondary"
+                    data-cerrar-dialogo>
+                Volver
+            </button>
+
+            <button type="submit"
+                    class="prod-btn prod-primary">
+                Guardar ingrediente
+            </button>
+
+        </footer>
+
+    </form>
+</dialog>
+
+<!-- ==========================================
+     CONFIRMACIÓN DE ELIMINACIÓN
+     ========================================== -->
+
+<dialog id="eliminarDialog"
+        class="prod-dialog prod-dialog-small">
+
+    <form id="formEliminar" method="POST">
+
+        <div class="prod-dialog-body">
+
+            <p class="eyebrow">ACCIÓN ADMINISTRATIVA</p>
+            <h2>Eliminar producto</h2>
+            <p id="textoEliminar"></p>
+
+            <div class="prod-warning">
+                No se permitirá eliminar productos que tengan
+                historial de ventas.
+            </div>
+
+            <div id="errorEliminar"
+                 class="prod-form-error"
+                 role="alert"
+                 hidden></div>
+
+        </div>
+
+        <footer class="prod-dialog-footer">
+
+            <button type="button"
+                    class="prod-btn prod-secondary"
+                    data-cerrar-dialogo
+                    autofocus>
+                Volver
+            </button>
+
+            <button type="submit"
+                    class="prod-btn prod-danger">
+                Eliminar producto
+            </button>
+
+        </footer>
+
+    </form>
+</dialog>
+
+<!-- GESTOR DE IMÁGENES -->
+<%- include('partials/upload_imagen') %>
+
+<!-- DATOS DEL CATÁLOGO -->
+<script type="application/json" id="datosIngredientes"><%- JSON.stringify(ingredientes).replace(/</g, '\\u003c') %></script>
+
+</body>
+</html>

@@ -1,0 +1,596 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#202826">
+
+    <title>Gestión de salones | Snacks & More</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/admin_salones.css">
+    <link rel="stylesheet" href="/css/upload_imagen.css">
+
+    <script src="/js/dashboard.js" defer></script>
+    <script src="/js/admin_salones.js" defer></script>
+    <script src="/js/upload_imagen.js" defer></script>
+</head>
+
+<body class="salones-page">
+
+<%
+    const indicadores = [
+        ['Salones registrados', resumen.total, 'Total de espacios'],
+        ['Salones habilitados', resumen.habilitados, 'Disponibles para reservar'],
+        ['Fuera de servicio', resumen.inactivos, 'No admiten nuevas reservas']
+    ];
+
+    const moneda = new Intl.NumberFormat('es-MX', {
+        style: 'currency',
+        currency: 'MXN'
+    });
+%>
+
+<div class="app-layout">
+
+    <%- include('partials/admin_sidebar', {
+        usuario,
+        paginaActiva: 'salones'
+    }) %>
+
+    <div class="workspace">
+
+        <!-- BARRA SUPERIOR -->
+        <header class="topbar">
+
+            <button type="button"
+                    id="menuToggle"
+                    class="menu-toggle"
+                    aria-label="Abrir menú"
+                    aria-controls="sidebar"
+                    aria-expanded="false">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+
+            <div class="topbar-path">
+                <span>Eventos y brincolines</span>
+                <span class="path-divider">/</span>
+                <strong>Gestión de salones</strong>
+            </div>
+
+            <div class="topbar-right">
+                <span class="topbar-dot"></span>
+                <span>Administración</span>
+            </div>
+
+        </header>
+
+        <main class="content">
+            <div class="content-inner">
+
+                <!-- ENCABEZADO -->
+                <div class="page-heading salones-heading">
+
+                    <div>
+                        <p class="eyebrow">EVENTOS Y BRINCOLINES</p>
+                        <h1>Gestión de salones</h1>
+
+                        <p class="page-subtitle">
+                            Administra los espacios para eventos.
+                        </p>
+                    </div>
+
+                    <button type="button"
+                            class="salon-btn salon-primary"
+                            id="nuevoSalon">
+                        <span class="salon-plus">+</span>
+                        Nuevo salón
+                    </button>
+
+                </div>
+
+                <!-- MENSAJES -->
+                <% if (mensaje || error) { %>
+                    <div class="salon-alert <%= error ? 'is-error' : '' %>"
+                         role="status">
+
+                        <span><%= error || mensaje %></span>
+
+                        <button type="button"
+                                id="cerrarMensajeSalon"
+                                aria-label="Cerrar mensaje">×</button>
+                    </div>
+                <% } %>
+
+                <!-- INDICADORES -->
+                <section class="salones-resumen">
+
+                    <% indicadores.forEach((item, indice) => { %>
+
+                        <article class="salon-stat">
+
+                            <div class="salon-stat-top">
+                                <span><%= item[0] %></span>
+                                <small>0<%= indice + 1 %></small>
+                            </div>
+
+                            <strong><%= item[1] %></strong>
+                            <p><%= item[2] %></p>
+
+                        </article>
+
+                    <% }) %>
+
+                </section>
+
+                <!-- FILTROS -->
+                <section class="salones-filtros">
+
+                    <div class="salones-filtro-header">
+
+                        <div>
+                            <h2>Catálogo de salones</h2>
+                            <p>
+                                <span id="cantidadSalones">
+                                    <%= salones.length %>
+                                </span>
+                                de <%= salones.length %> salones
+                            </p>
+                        </div>
+
+                        <a href="/caja/eventos"
+                           class="salon-btn salon-secondary">
+                            Ver reservaciones ↗
+                        </a>
+
+                    </div>
+
+                    <div class="salones-busqueda">
+
+                        <label class="salon-search">
+
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.7"
+                                 stroke-linecap="round"
+                                 aria-hidden="true">
+                                <circle cx="10.5" cy="10.5" r="6.5"/>
+                                <path d="m16 16 4 4"/>
+                            </svg>
+
+                            <input type="search"
+                                   id="buscarSalon"
+                                   placeholder="Buscar salón..."
+                                   aria-label="Buscar salón">
+
+                        </label>
+
+                        <select id="filtroEstadoSalon"
+                                aria-label="Filtrar estado">
+                            <option value="todos">Todos los estados</option>
+                            <option value="1">Habilitados</option>
+                            <option value="0">Fuera de servicio</option>
+                        </select>
+
+                        <select id="filtroTamanoSalon"
+                                aria-label="Filtrar tamaño">
+                            <option value="todos">Todos los tamaños</option>
+                            <option value="chico">Chico</option>
+                            <option value="mediano">Mediano</option>
+                            <option value="grande">Grande</option>
+                        </select>
+
+                    </div>
+
+                </section>
+
+                <!-- CATÁLOGO DE SALONES -->
+                <section class="salones-grid">
+
+                    <% salones.forEach(salon => { %>
+
+                        <%
+                            const activo = Number(salon.activo) === 1;
+
+                            const imagenValida =
+                                typeof salon.imagen === 'string' &&
+                                salon.imagen.startsWith('/img/') &&
+                                !salon.imagen.includes('..') &&
+                                !salon.imagen.includes('\\');
+
+                            const datos = {
+                                id: salon.id,
+                                nombre: salon.nombre,
+                                tamano: salon.tamano,
+                                capacidad_maxima: salon.capacidad_maxima,
+                                precio_renta: salon.precio_renta,
+                                brincolines_incluidos: salon.brincolines_incluidos,
+                                descripcion: salon.descripcion || ''
+                            };
+                        %>
+
+                        <article class="salon-card"
+                                 data-nombre="<%= salon.nombre %>"
+                                 data-activo="<%= Number(salon.activo) %>"
+                                 data-tamano="<%= salon.tamano %>">
+
+                            <!-- FOTOGRAFÍA -->
+                            <div class="salon-imagen">
+
+                                <div class="salon-placeholder">
+
+                                    <svg viewBox="0 0 64 64"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.6"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round"
+                                         aria-hidden="true">
+                                        <path d="M8 28 32 11l24 17"/>
+                                        <path d="M14 26v28h36V26"/>
+                                        <path d="M26 54V37h12v17"/>
+                                        <path d="M20 31v10M44 31v10"/>
+                                    </svg>
+
+                                    <small>Sin fotografía</small>
+
+                                </div>
+
+                                <% if (imagenValida) { %>
+
+                                    <img src="<%= salon.imagen %>"
+                                         alt="<%= salon.nombre %>"
+                                         loading="lazy">
+
+                                <% } %>
+
+                                <span class="salon-estado <%= activo ? 'activo' : 'inactivo' %>">
+                                    <i></i>
+                                    <%= activo ? 'Habilitado' : 'Fuera de servicio' %>
+                                </span>
+
+                            </div>
+
+                            <!-- INFORMACIÓN -->
+                            <div class="salon-body">
+
+                                <div class="salon-tamano">
+                                    SALÓN <%= salon.tamano.toUpperCase() %>
+                                </div>
+
+                                <h3><%= salon.nombre %></h3>
+
+                                <div class="salon-precio">
+                                    <strong>
+                                        <%= moneda.format(Number(salon.precio_renta)) %>
+                                    </strong>
+                                    <small>Por renta</small>
+                                </div>
+
+                                <div class="salon-caracteristicas">
+
+                                    <div class="salon-caracteristica">
+
+                                        <svg viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.7"
+                                             aria-hidden="true">
+                                            <circle cx="9" cy="7" r="3"/>
+                                            <path d="M3 20v-2a6 6 0 0 1 12 0v2"/>
+                                            <path d="M17 4a3 3 0 0 1 0 6M18 13a5 5 0 0 1 3 5v2"/>
+                                        </svg>
+
+                                        <div>
+                                            <strong>
+                                                <%= salon.capacidad_maxima %> personas
+                                            </strong>
+                                            <small>Capacidad máxima</small>
+                                        </div>
+
+                                    </div>
+
+                                    <div class="salon-caracteristica">
+
+                                        <svg viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.6"
+                                             stroke-linejoin="round"
+                                             aria-hidden="true">
+                                            <path d="M3 21V9l3-5 3 5h6l3-5 3 5v12z"/>
+                                            <path d="M3 10h18M3 17h18M9 21v-4M15 21v-4"/>
+                                        </svg>
+
+                                        <div>
+                                            <strong>
+                                                <%= salon.brincolines_incluidos %>
+                                                <%= Number(salon.brincolines_incluidos) === 1
+                                                    ? 'brincolín' : 'brincolines' %>
+                                            </strong>
+                                            <small>Capacidad de brincolines</small>
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                                <% if (salon.descripcion) { %>
+
+                                    <p class="salon-descripcion">
+                                        <%= salon.descripcion %>
+                                    </p>
+
+                                <% } %>
+
+                                <!-- ACCIONES -->
+                                <div class="salon-acciones">
+
+                                    <button type="button"
+                                            class="salon-btn salon-primary"
+                                            data-editar-salon="<%= JSON.stringify(datos) %>">
+
+                                        <svg viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.7"
+                                             stroke-linejoin="round"
+                                             aria-hidden="true">
+                                            <path d="m15 5 4 4M4 16 16 4a2.8 2.8 0 0 1 4 4L8 20H4z"/>
+                                        </svg>
+
+                                        Editar salón
+
+                                    </button>
+
+                                    <button type="button"
+                                            class="imagen-accion salon-imagen-accion"
+                                            data-gestionar-imagen
+                                            data-tipo="salones"
+                                            data-id="<%= salon.id %>"
+                                            data-nombre="<%= salon.nombre %>"
+                                            data-imagen="<%= salon.imagen || '' %>">
+
+                                        <svg viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.7"
+                                             stroke-linejoin="round"
+                                             aria-hidden="true">
+                                            <rect x="3" y="3" width="18" height="18" rx="3"/>
+                                            <circle cx="8" cy="8" r="2"/>
+                                            <path d="m3 17 5-5 4 4 4-6 5 7"/>
+                                        </svg>
+
+                                        Administrar imagen
+
+                                    </button>
+
+                                    <button type="button"
+                                            class="salon-btn salon-estado-btn <%= activo ? 'deshabilitar' : 'habilitar' %>"
+                                            data-estado-salon="<%= salon.id %>"
+                                            data-nombre="<%= salon.nombre %>"
+                                            data-activo="<%= activo ? '0' : '1' %>">
+
+                                        <%= activo
+                                            ? 'Deshabilitar salón'
+                                            : 'Habilitar salón' %>
+
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                        </article>
+
+                    <% }) %>
+
+                </section>
+
+                <!-- CATÁLOGO VACÍO -->
+                <div class="salones-vacio"
+                     id="salonesVacio"
+                     <%= salones.length ? 'hidden' : '' %>>
+
+                    <h3>No hay salones para mostrar</h3>
+                    <p>Registra un salón o modifica los filtros.</p>
+
+                </div>
+
+            </div>
+        </main>
+
+    </div>
+</div>
+
+<!-- ==========================================
+     REGISTRO Y EDICIÓN
+     ========================================== -->
+
+<dialog id="salonDialog"
+        class="salon-dialog"
+        aria-labelledby="tituloSalon">
+
+    <header class="salon-dialog-header">
+
+        <div>
+            <p class="eyebrow">GESTIÓN DE ESPACIOS</p>
+            <h2 id="tituloSalon">Nuevo salón</h2>
+            <p>Configura la información y capacidad del espacio.</p>
+        </div>
+
+        <button type="button"
+                class="salon-close"
+                data-cerrar-salon
+                aria-label="Cerrar">×</button>
+
+    </header>
+
+    <form id="formSalon"
+          action="/admin/salones/add"
+          method="POST">
+
+        <div class="salon-dialog-body">
+
+            <div id="errorSalon"
+                 class="salon-form-error"
+                 role="alert"
+                 hidden></div>
+
+            <div class="salon-form-grid">
+
+                <label class="salon-field salon-full">
+                    <span>Nombre del salón</span>
+
+                    <input type="text"
+                           name="nombre"
+                           maxlength="100"
+                           placeholder="Ej. Salón principal"
+                           required>
+                </label>
+
+                <label class="salon-field">
+                    <span>Tamaño</span>
+
+                    <select name="tamano" required>
+                        <option value="">Seleccionar tamaño</option>
+                        <option value="chico">Chico</option>
+                        <option value="mediano">Mediano</option>
+                        <option value="grande">Grande</option>
+                    </select>
+                </label>
+
+                <label class="salon-field">
+                    <span>Capacidad de personas</span>
+
+                    <input type="number"
+                           name="capacidad_maxima"
+                           min="1"
+                           max="10000"
+                           step="1"
+                           placeholder="Ej. 80"
+                           required>
+                </label>
+
+                <label class="salon-field">
+                    <span>Precio de renta ($)</span>
+
+                    <input type="number"
+                           name="precio_renta"
+                           min="0"
+                           max="99999999.99"
+                           step="0.01"
+                           required>
+                </label>
+
+                <label class="salon-field">
+                    <span>Capacidad de brincolines</span>
+
+                    <select name="brincolines_incluidos" required>
+                        <option value="1">1 brincolín</option>
+                        <option value="2">2 brincolines</option>
+                    </select>
+                </label>
+
+                <div class="salon-info salon-full">
+                    Indica únicamente cuántos brincolines caben
+                    en el salón. Las unidades físicas se gestionan
+                    desde el inventario y las asignaciones de eventos.
+                </div>
+
+                <label class="salon-field salon-full">
+                    <span>Descripción</span>
+
+                    <textarea name="descripcion"
+                              maxlength="300"
+                              rows="4"
+                              placeholder="Características del espacio"></textarea>
+
+                    <small>
+                        <span id="contadorDescripcion">0</span>/300 caracteres
+                    </small>
+                </label>
+
+            </div>
+
+        </div>
+
+        <footer class="salon-dialog-footer">
+
+            <button type="button"
+                    class="salon-btn salon-secondary"
+                    data-cerrar-salon>
+                Cancelar
+            </button>
+
+            <button type="submit"
+                    class="salon-btn salon-primary"
+                    id="guardarSalon">
+                Guardar salón
+            </button>
+
+        </footer>
+
+    </form>
+</dialog>
+
+<!-- ==========================================
+     CONFIRMACIÓN DE ESTADO
+     ========================================== -->
+
+<dialog id="estadoSalonDialog"
+        class="salon-dialog salon-dialog-small"
+        aria-labelledby="tituloEstadoSalon">
+
+    <form id="formEstadoSalon" method="POST">
+
+        <div class="salon-dialog-body">
+
+            <p class="eyebrow">GESTIÓN DE DISPONIBILIDAD</p>
+
+            <h2 id="tituloEstadoSalon">Cambiar estado</h2>
+            <p id="textoEstadoSalon" class="salon-dialog-texto"></p>
+
+            <input type="hidden" name="activo">
+
+            <div id="errorEstadoSalon"
+                 class="salon-form-error"
+                 role="alert"
+                 hidden></div>
+
+        </div>
+
+        <footer class="salon-dialog-footer">
+
+            <button type="button"
+                    class="salon-btn salon-secondary"
+                    data-cerrar-salon
+                    autofocus>
+                Volver
+            </button>
+
+            <button type="submit"
+                    class="salon-btn salon-primary"
+                    id="confirmarEstadoSalon">
+                Confirmar
+            </button>
+
+        </footer>
+
+    </form>
+</dialog>
+
+<!-- GESTOR COMPARTIDO DE IMÁGENES -->
+<%- include('partials/upload_imagen') %>
+
+</body>
+</html>

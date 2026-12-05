@@ -1,0 +1,757 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#202826">
+
+    <title>Ingredientes y extras | Snacks & More</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/admin_ingredientes.css">
+    <link rel="stylesheet" href="/css/upload_imagen.css">
+
+    <script src="/js/dashboard.js" defer></script>
+    <script src="/js/admin_ingredientes.js" defer></script>
+    <script src="/js/upload_imagen.js" defer></script>
+</head>
+
+<body class="ingredientes-page">
+
+<%
+    const categorias = [
+        ['comida', 'Comida'],
+        ['snack', 'Snacks'],
+        ['bebida', 'Bebidas']
+    ];
+
+    const clasificar = ing =>
+        Number(ing.es_aderezo) === 1 ? 'aderezo' :
+        Number(ing.es_sabor) === 1 ? 'sabor' :
+        Number(ing.permite_extra) === 1 ? 'extra' : 'receta';
+
+    const clasificaciones = {
+        receta: 'Solo receta',
+        extra: 'Extra',
+        sabor: 'Sabor',
+        aderezo: 'Aderezo'
+    };
+
+    const activos = ingredientes.filter(
+        ing => Number(ing.activo) === 1
+    ).length;
+
+    const especiales = ingredientes.filter(
+        ing => ['sabor', 'aderezo'].includes(clasificar(ing))
+    ).length;
+
+    const resumen = [
+        ['Ingredientes registrados', ingredientes.length, 'Total del catálogo'],
+        ['Ingredientes activos', activos, 'Disponibles en el sistema'],
+        ['Sabores y aderezos', especiales, 'Personalizaciones']
+    ];
+%>
+
+<div class="app-layout">
+
+    <%- include('partials/admin_sidebar', {
+        usuario,
+        paginaActiva: 'ingredientes'
+    }) %>
+
+    <div class="workspace">
+
+        <!-- BARRA SUPERIOR -->
+        <header class="topbar">
+
+            <button type="button"
+                    id="menuToggle"
+                    class="menu-toggle"
+                    aria-label="Abrir menú"
+                    aria-controls="sidebar"
+                    aria-expanded="false">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+
+            <div class="topbar-path">
+                <span>Restaurante</span>
+                <span class="path-divider">/</span>
+                <strong>Ingredientes y extras</strong>
+            </div>
+
+            <div class="topbar-right">
+                <span class="topbar-dot"></span>
+                <span>Administración</span>
+            </div>
+
+        </header>
+
+        <main class="content">
+            <div class="content-inner">
+
+                <!-- ENCABEZADO -->
+                <div class="page-heading ingredientes-heading">
+
+                    <div>
+                        <p class="eyebrow">RESTAURANTE</p>
+                        <h1>Ingredientes y extras</h1>
+                        <p class="page-subtitle">
+                            Gestiona recetas, personalizaciones y compatibilidades.
+                        </p>
+                    </div>
+
+                    <button type="button"
+                            class="ing-btn ing-primary"
+                            id="nuevoIngrediente">
+                        <span class="ing-plus">+</span>
+                        Nuevo ingrediente
+                    </button>
+
+                </div>
+
+                <!-- MENSAJES -->
+                <% if (mensaje || error) { %>
+
+                    <div class="ing-alert <%= error ? 'is-error' : '' %>"
+                         role="status">
+
+                        <span><%= error || mensaje %></span>
+
+                        <button type="button"
+                                class="cerrar-alerta-ing"
+                                aria-label="Cerrar mensaje">
+                            ×
+                        </button>
+
+                    </div>
+
+                <% } %>
+
+                <!-- INDICADORES -->
+                <section class="ing-resumen">
+
+                    <% resumen.forEach((item, indice) => { %>
+
+                        <article class="ing-stat">
+
+                            <div class="ing-stat-top">
+                                <span><%= item[0] %></span>
+                                <small>0<%= indice + 1 %></small>
+                            </div>
+
+                            <strong><%= item[1] %></strong>
+                            <p><%= item[2] %></p>
+
+                        </article>
+
+                    <% }) %>
+
+                </section>
+
+                <!-- CATÁLOGO -->
+                <section class="ing-catalogo">
+
+                    <div class="ing-catalogo-header">
+
+                        <div>
+                            <h2>Catálogo de ingredientes</h2>
+
+                            <p>
+                                <span id="cantidadVisible">
+                                    <%= ingredientes.length %>
+                                </span>
+                                de <%= ingredientes.length %> ingredientes
+                            </p>
+                        </div>
+
+                        <a href="/admin/productos"
+                           class="ing-link">
+                            Ver productos ↗
+                        </a>
+
+                    </div>
+
+                    <!-- BUSCADOR Y FILTROS -->
+                    <div class="ing-filtros">
+
+                        <div class="ing-buscador">
+
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.7"
+                                 stroke-linecap="round"
+                                 aria-hidden="true">
+                                <circle cx="10.5" cy="10.5" r="6.5"/>
+                                <path d="m16 16 4 4"/>
+                            </svg>
+
+                            <input type="search"
+                                   id="buscarIngrediente"
+                                   placeholder="Buscar ingrediente..."
+                                   aria-label="Buscar ingrediente">
+
+                        </div>
+
+                        <select id="filtroClasificacion"
+                                class="ing-select"
+                                aria-label="Filtrar clasificación">
+
+                            <option value="todos">
+                                Todas las clasificaciones
+                            </option>
+
+                            <% Object.entries(clasificaciones).forEach(([clave, texto]) => { %>
+
+                                <option value="<%= clave %>">
+                                    <%= texto %>
+                                </option>
+
+                            <% }) %>
+
+                        </select>
+
+                        <select id="filtroEstado"
+                                class="ing-select"
+                                aria-label="Filtrar estado">
+
+                            <option value="todos">Todos los estados</option>
+                            <option value="1">Activos</option>
+                            <option value="0">Inactivos</option>
+
+                        </select>
+
+                    </div>
+
+                    <!-- CATEGORÍAS -->
+                    <div class="ing-categorias">
+
+                        <button type="button"
+                                class="ing-tab active"
+                                data-categoria-filtro="todos"
+                                aria-pressed="true">
+                            Todos
+                        </button>
+
+                        <% categorias.forEach(([clave, texto]) => { %>
+
+                            <button type="button"
+                                    class="ing-tab"
+                                    data-categoria-filtro="<%= clave %>"
+                                    aria-pressed="false">
+                                <%= texto %>
+                            </button>
+
+                        <% }) %>
+
+                    </div>
+
+                    <!-- TABLA DE INGREDIENTES -->
+                    <div class="ing-table-wrapper">
+
+                        <table class="ing-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Ingrediente</th>
+                                    <th>Compatibilidad</th>
+                                    <th>Precio base</th>
+                                    <th>Precio extra</th>
+                                    <th>Configuración</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="listaCatalogo">
+
+                            <% ingredientes.forEach(ing => { %>
+
+                                <%
+                                    const tipos =
+                                        tiposPorIngrediente[ing.id] || [];
+
+                                    const nombresTipos = tiposProducto
+                                        .filter(t => tipos.includes(Number(t.id)))
+                                        .map(t => t.nombre);
+
+                                    const clase = clasificar(ing);
+
+                                    const datosEdicion = {
+                                        id: ing.id,
+                                        nombre: ing.nombre,
+                                        categoria: ing.categoria,
+                                        precio_base: ing.precio_base,
+                                        precio_extra: ing.precio_extra,
+                                        permite_extra: ing.permite_extra,
+                                        max_extra: ing.max_extra,
+                                        es_sabor: ing.es_sabor,
+                                        es_aderezo: ing.es_aderezo,
+                                        tipos
+                                    };
+                                %>
+
+                                <tr class="ing-fila"
+                                    data-busqueda="<%= ing.nombre %>"
+                                    data-categoria="<%= ing.categoria %>"
+                                    data-clasificacion="<%= clase %>"
+                                    data-activo="<%= Number(ing.activo) %>">
+
+                                    <!-- IDENTIDAD Y FOTO -->
+                                    <td>
+
+                                        <div class="ing-identidad">
+
+                                            <span class="ing-avatar">
+                                                <%= ing.nombre.charAt(0).toUpperCase() %>
+                                            </span>
+
+                                            <div>
+
+                                                <strong>
+                                                    <%= ing.nombre %>
+                                                </strong>
+
+                                                <small class="ing-capitalize">
+                                                    <%= ing.categoria %>
+                                                </small>
+
+                                                <% if (Number(ing.activo) !== 1) { %>
+
+                                                    <small class="ing-inactivo">
+                                                        Inactivo
+                                                    </small>
+
+                                                <% } %>
+
+                                            </div>
+
+                                        </div>
+
+                                    </td>
+
+                                    <!-- TIPOS COMPATIBLES -->
+                                    <td>
+
+                                        <div class="ing-compatibilidades">
+
+                                            <% if (!nombresTipos.length) { %>
+                                                <small>Sin tipo compatible</small>
+                                            <% } %>
+
+                                            <% nombresTipos.forEach(tipo => { %>
+                                                <span><%= tipo %></span>
+                                            <% }) %>
+
+                                        </div>
+
+                                    </td>
+
+                                    <!-- PRECIOS -->
+                                    <td class="ing-money">
+                                        $<%= Number(ing.precio_base).toFixed(2) %>
+                                    </td>
+
+                                    <td class="ing-money">
+                                        +$<%= Number(ing.precio_extra).toFixed(2) %>
+                                    </td>
+
+                                    <!-- CONFIGURACIÓN -->
+                                    <td>
+
+                                        <span class="ing-tag <%= clase %>">
+                                            <span></span>
+                                            <%= clasificaciones[clase] %>
+                                        </span>
+
+                                        <% if (clase !== 'sabor') { %>
+                                            <small class="ing-max">
+                                                Máx. <%= ing.max_extra %>
+                                            </small>
+                                        <% } %>
+
+                                    </td>
+
+                                    <!-- ACCIONES -->
+                                    <td>
+
+                                        <div class="ing-acciones ing-acciones-compactas">
+
+                                            <!-- EDITAR -->
+                                            <button type="button"
+                                                    class="ing-edit"
+                                                    data-editar="<%= JSON.stringify(datosEdicion) %>"
+                                                    title="Editar ingrediente"
+                                                    aria-label="Editar <%= ing.nombre %>">
+
+                                                <svg viewBox="0 0 24 24"
+                                                     fill="none"
+                                                     stroke="currentColor"
+                                                     stroke-width="1.7"
+                                                     stroke-linecap="round"
+                                                     stroke-linejoin="round"
+                                                     aria-hidden="true">
+                                                    <path d="m15 5 4 4"/>
+                                                    <path d="m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20H4z"/>
+                                                </svg>
+
+                                            </button>
+
+                                            <!-- ADMINISTRAR IMAGEN -->
+                                            <button type="button"
+                                                    class="imagen-accion ing-imagen-accion"
+                                                    data-gestionar-imagen
+                                                    data-tipo="ingredientes"
+                                                    data-id="<%= ing.id %>"
+                                                    data-nombre="<%= ing.nombre %>"
+                                                    data-imagen="<%= ing.imagen || '' %>"
+                                                    title="Administrar imagen"
+                                                    aria-label="Administrar imagen de <%= ing.nombre %>">
+
+                                                <svg viewBox="0 0 24 24"
+                                                     fill="none"
+                                                     stroke="currentColor"
+                                                     stroke-width="1.7"
+                                                     stroke-linecap="round"
+                                                     stroke-linejoin="round"
+                                                     aria-hidden="true">
+                                                    <rect x="3" y="3" width="18" height="18" rx="3"/>
+                                                    <circle cx="8" cy="8" r="2"/>
+                                                    <path d="m3 17 5-5 4 4 4-6 5 7"/>
+                                                </svg>
+
+                                            </button>
+
+                                            <!-- ELIMINAR -->
+                                            <button type="button"
+                                                    class="ing-delete"
+                                                    data-eliminar="<%= ing.id %>"
+                                                    data-nombre="<%= ing.nombre %>"
+                                                    title="Eliminar ingrediente"
+                                                    aria-label="Eliminar <%= ing.nombre %>">
+
+                                                <svg viewBox="0 0 24 24"
+                                                     fill="none"
+                                                     stroke="currentColor"
+                                                     stroke-width="1.7"
+                                                     stroke-linecap="round"
+                                                     stroke-linejoin="round"
+                                                     aria-hidden="true">
+                                                    <path d="M4 7h16M9 7V4h6v3"/>
+                                                    <path d="m6 7 1 14h10l1-14"/>
+                                                    <path d="M10 11v6M14 11v6"/>
+                                                </svg>
+
+                                            </button>
+
+                                        </div>
+
+                                    </td>
+                                </tr>
+
+                            <% }) %>
+
+                            </tbody>
+                        </table>
+
+                        <div id="catalogoVacio"
+                             class="ing-vacio"
+                             <%= ingredientes.length ? 'hidden' : '' %>>
+
+                            <span class="ing-vacio-icon">∅</span>
+                            <h3>No hay ingredientes para mostrar</h3>
+                            <p>Agrega un ingrediente o modifica los filtros.</p>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+            </div>
+        </main>
+
+    </div>
+</div>
+
+<!-- ==========================================
+     REGISTRO Y EDICIÓN DE INGREDIENTES
+     ========================================== -->
+
+<dialog id="ingredienteDialog"
+        class="ing-dialog"
+        aria-labelledby="tituloIngrediente">
+
+    <div class="ing-dialog-header">
+
+        <div>
+            <p class="eyebrow">CATÁLOGO</p>
+            <h2 id="tituloIngrediente">Nuevo ingrediente</h2>
+            <p>Configura su uso y compatibilidad con los productos.</p>
+        </div>
+
+        <button type="button"
+                class="ing-close"
+                data-cerrar-dialogo
+                aria-label="Cerrar">
+            ×
+        </button>
+
+    </div>
+
+    <form id="formIngrediente"
+          method="POST"
+          action="/admin/ingredientes/add">
+
+        <div class="ing-dialog-body">
+
+            <div id="errorIngrediente"
+                 class="ing-form-error"
+                 role="alert"
+                 hidden></div>
+
+            <div class="ing-form-grid">
+
+                <label class="ing-field ing-full">
+
+                    <span>Nombre del ingrediente</span>
+
+                    <input type="text"
+                           name="nombre"
+                           maxlength="100"
+                           placeholder="Ej. Queso amarillo"
+                           required>
+
+                </label>
+
+                <label class="ing-field ing-full">
+
+                    <span>Categoría</span>
+
+                    <select name="categoria" required>
+
+                        <option value="">Seleccionar categoría</option>
+
+                        <% categorias.forEach(([clave, texto]) => { %>
+                            <option value="<%= clave %>">
+                                <%= texto %>
+                            </option>
+                        <% }) %>
+
+                    </select>
+
+                </label>
+
+                <!-- COMPATIBILIDADES -->
+                <fieldset class="ing-fieldset ing-full">
+
+                    <legend>Tipos de producto compatibles</legend>
+
+                    <p>Selecciona los productos que pueden utilizarlo.</p>
+
+                    <div class="ing-tipos-lista">
+
+                        <% tiposProducto.forEach(tipo => { %>
+
+                            <label class="ing-tipo-opcion"
+                                   data-tipo-categoria="<%= tipo.categoria %>"
+                                   hidden>
+
+                                <input type="checkbox"
+                                       name="tipos_producto"
+                                       value="<%= tipo.id %>"
+                                       disabled>
+
+                                <span><%= tipo.nombre %></span>
+
+                            </label>
+
+                        <% }) %>
+
+                        <p id="tiposVacios"
+                           class="ing-tipos-vacios">
+                            Selecciona primero una categoría.
+                        </p>
+
+                    </div>
+
+                </fieldset>
+
+                <label class="ing-field">
+
+                    <span>Precio base ($)</span>
+
+                    <input type="number"
+                           name="precio_base"
+                           min="0"
+                           max="99999999.99"
+                           step="0.01"
+                           value="0.00"
+                           required>
+
+                </label>
+
+                <label class="ing-field">
+
+                    <span>Precio extra ($)</span>
+
+                    <input type="number"
+                           name="precio_extra"
+                           min="0"
+                           max="99999999.99"
+                           step="0.01"
+                           value="0.00"
+                           required>
+
+                </label>
+
+            </div>
+
+            <!-- CONFIGURACIÓN -->
+            <section class="ing-configuracion">
+
+                <h3>Configuración del ingrediente</h3>
+
+                <label class="ing-switch">
+
+                    <div>
+                        <strong>Disponible como extra</strong>
+                        <small>Permite agregar porciones adicionales.</small>
+                    </div>
+
+                    <input type="checkbox"
+                           name="permite_extra"
+                           value="1"
+                           checked>
+
+                </label>
+
+                <label class="ing-field ing-porciones">
+
+                    <span>Máximo de porciones</span>
+
+                    <input type="number"
+                           name="max_extra"
+                           min="1"
+                           max="20"
+                           step="1"
+                           value="20"
+                           required>
+
+                    <small>
+                        También limita las cantidades de las recetas.
+                    </small>
+
+                </label>
+
+                <label class="ing-switch">
+
+                    <div>
+                        <strong>Es un sabor</strong>
+                        <small>Se selecciona en el Punto de Venta.</small>
+                    </div>
+
+                    <input type="checkbox"
+                           name="es_sabor"
+                           value="1">
+
+                </label>
+
+                <label class="ing-switch">
+
+                    <div>
+                        <strong>Es un aderezo</strong>
+                        <small>
+                            Una porción por producto, con costo adicional.
+                        </small>
+                    </div>
+
+                    <input type="checkbox"
+                           name="es_aderezo"
+                           value="1">
+
+                </label>
+
+            </section>
+
+        </div>
+
+        <div class="ing-dialog-footer">
+
+            <button type="button"
+                    class="ing-btn ing-secondary"
+                    data-cerrar-dialogo>
+                Cancelar
+            </button>
+
+            <button type="submit"
+                    id="guardarIngrediente"
+                    class="ing-btn ing-primary">
+                Guardar ingrediente
+            </button>
+
+        </div>
+
+    </form>
+</dialog>
+
+<!-- ==========================================
+     CONFIRMACIÓN DE ELIMINACIÓN
+     ========================================== -->
+
+<dialog id="eliminarDialog"
+        class="ing-dialog ing-dialog-small"
+        aria-labelledby="tituloEliminar">
+
+    <form id="formEliminar" method="POST">
+
+        <div class="ing-dialog-body">
+
+            <p class="eyebrow">ACCIÓN ADMINISTRATIVA</p>
+
+            <h2 id="tituloEliminar">Eliminar ingrediente</h2>
+
+            <p id="textoEliminar" class="ing-delete-text"></p>
+
+            <p class="ing-delete-nota">
+                No se podrán eliminar ingredientes que tengan
+                recetas o ventas asociadas.
+            </p>
+
+            <div id="errorEliminar"
+                 class="ing-form-error"
+                 role="alert"
+                 hidden></div>
+
+        </div>
+
+        <div class="ing-dialog-footer">
+
+            <button type="button"
+                    class="ing-btn ing-secondary"
+                    data-cerrar-dialogo
+                    autofocus>
+                Volver
+            </button>
+
+            <button type="submit"
+                    class="ing-btn ing-danger">
+                Eliminar ingrediente
+            </button>
+
+        </div>
+
+    </form>
+</dialog>
+
+<!-- GESTOR DE IMÁGENES -->
+<%- include('partials/upload_imagen') %>
+
+</body>
+</html>

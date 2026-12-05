@@ -1,0 +1,514 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pagos del evento | Snacks & More</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/caja_eventos.css">
+    <link rel="stylesheet" href="/css/eventos_operacion.css">
+
+    <script src="/js/dashboard.js" defer></script>
+    <script src="/js/eventos_operacion.js" defer></script>
+</head>
+
+<body class="eventos-page operacion-page">
+
+<%
+    const admin = usuario.rol === 'admin';
+
+    const moneda = new Intl.NumberFormat('es-MX', {
+        style: 'currency',
+        currency: 'MXN'
+    });
+
+    const pesos = valor => moneda.format(Number(valor || 0));
+    const centavos = valor => pesos(Number(valor || 0) / 100);
+
+    const conceptos = {
+        renta: 'Renta del salón',
+        alimentos: 'Alimentos',
+        garantia: 'Depósito de garantía',
+        multa: 'Cargo adicional'
+    };
+
+    const estados = {
+        pendiente: 'Pendiente',
+        confirmada: 'Confirmada',
+        en_curso: 'En curso',
+        finalizada: 'Finalizada',
+        cancelada: 'Cancelada'
+    };
+
+    const claves = ['renta', 'alimentos', 'garantia'];
+
+    const cobrables = claves.filter(clave =>
+        pendientes[clave] > 0 &&
+        requeridos[clave] > 0
+    );
+
+    const pendienteTotal = claves.reduce(
+        (total, clave) => total + pendientes[clave], 0
+    );
+%>
+
+<div class="app-layout">
+
+    <% if (admin) { %>
+        <%- include('partials/admin_sidebar', {
+            usuario,
+            paginaActiva: 'eventos'
+        }) %>
+    <% } %>
+
+    <div class="workspace <%= admin ? '' : 'eventos-cajero' %>">
+
+        <header class="topbar">
+
+            <% if (admin) { %>
+                <button type="button" id="menuToggle"
+                        class="menu-toggle" aria-label="Abrir menú"
+                        aria-controls="sidebar" aria-expanded="false">
+                    <span></span><span></span><span></span>
+                </button>
+            <% } else { %>
+                <a href="/" class="ev-btn ev-secondary">← Panel</a>
+            <% } %>
+
+            <div class="topbar-path">
+                <span>Reservaciones</span>
+                <span class="path-divider">/</span>
+                <strong>Pagos del evento</strong>
+            </div>
+
+            <div class="topbar-right">
+                <span class="topbar-dot"></span>
+                <span><%= admin ? 'Administración' : 'Caja' %></span>
+            </div>
+
+        </header>
+
+        <main class="content">
+            <div class="content-inner">
+
+                <div class="page-heading ev-heading">
+
+                    <div>
+                        <p class="eyebrow">GESTIÓN DE PAGOS</p>
+                        <h1>Reservación #<%= reserva.id %></h1>
+                        <p class="page-subtitle">
+                            Administra cobros, anticipos y confirmación.
+                        </p>
+                    </div>
+
+                    <div class="op-actions">
+                        <a href="/caja/eventos"
+                           class="ev-btn ev-secondary">
+                            ← Reservaciones
+                        </a>
+
+                        <a href="/eventos/<%= reserva.id %>/control"
+                           class="ev-btn ev-primary">
+                            Control del evento
+                        </a>
+                    </div>
+
+                </div>
+
+                <% if (mensaje || error) { %>
+                    <div class="ev-alert <%= error ? 'ev-error' : '' %>"
+                         role="status">
+                        <span><%= error || mensaje %></span>
+                        <button type="button"
+                                data-cerrar-aviso
+                                aria-label="Cerrar">×</button>
+                    </div>
+                <% } %>
+
+                <!-- RESUMEN -->
+                <section class="op-panel">
+
+                    <div class="op-panel-header">
+                        <div>
+                            <p class="eyebrow">DATOS DEL CLIENTE</p>
+                            <h2><%= reserva.cliente_nombre %></h2>
+
+                            <p class="op-muted">
+                                <%= reserva.inicio_texto %> —
+                                <%= reserva.fin_texto %>
+                            </p>
+                        </div>
+
+                        <span class="ev-estado <%= reserva.estado %>">
+                            <i></i><%= estados[reserva.estado] %>
+                        </span>
+                    </div>
+
+                    <dl class="op-datos">
+                        <div>
+                            <dt>Salón contratado</dt>
+                            <dd><%= reserva.salon_nombre %></dd>
+                        </div>
+
+                        <div>
+                            <dt>Paquete seleccionado</dt>
+                            <dd><%= reserva.paquete_nombre %></dd>
+                        </div>
+
+                        <div>
+                            <dt>Adulto responsable</dt>
+                            <dd><%= reserva.responsable_nombre %></dd>
+                        </div>
+
+                        <div>
+                            <dt>Total contratado</dt>
+                            <dd><%= pesos(reserva.precio_total) %></dd>
+                        </div>
+                    </dl>
+
+                    <p class="op-nota">
+                        El precio contratado incluye la renta y el paquete
+                        de alimentos, si corresponde. El depósito de garantía
+                        se administra por separado.
+                    </p>
+
+                </section>
+
+                <!-- SALDOS -->
+                <section class="op-saldos">
+
+                    <% claves.forEach(clave => { %>
+
+                        <article class="op-panel op-saldo">
+
+                            <div class="op-panel-header">
+                                <h3><%= conceptos[clave] %></h3>
+                                <span class="<%= pendientes[clave] > 0 ? 'op-dorado' : 'op-verde' %>">
+                                    <% if (clave === 'garantia' && requeridos.garantia === 0) { %>
+                                        Por configurar
+                                    <% } else if (clave === 'alimentos' && Number(reserva.con_alimentos) === 0) { %>
+                                        No aplica
+                                    <% } else { %>
+                                        <%= pendientes[clave] > 0 ? 'Pendiente' : 'Sin saldo' %>
+                                    <% } %>
+                                </span>
+                            </div>
+
+                            <strong class="op-saldo-grande">
+                                <%= centavos(requeridos[clave]) %>
+                            </strong>
+
+                            <div class="op-lista">
+                                <div>
+                                    <span>Pagado neto</span>
+                                    <strong><%= centavos(pagado[clave]) %></strong>
+                                </div>
+
+                                <div>
+                                    <span><%= clave === 'garantia' && ['devuelto', 'retenido', 'parcial'].includes(deposito.estado)
+                                        ? 'Resolución' : 'Pendiente' %></span>
+                                    <strong>
+                                        <%= clave === 'garantia' && ['devuelto', 'retenido', 'parcial'].includes(deposito.estado)
+                                            ? deposito.estado
+                                            : centavos(pendientes[clave]) %>
+                                    </strong>
+                                </div>
+                            </div>
+
+                            <% if (clave === 'alimentos' && Number(reserva.con_alimentos) === 0) { %>
+                                <p class="op-muted">Este evento no incluye comida.</p>
+                            <% } %>
+
+                        </article>
+
+                    <% }) %>
+
+                </section>
+
+                <div class="op-columnas">
+
+                    <!-- CONFIGURAR GARANTÍA -->
+                    <section class="op-panel">
+
+                        <p class="eyebrow">01 / DEPÓSITO</p>
+                        <h2>Configurar garantía</h2>
+
+                        <div class="op-importe">
+                            <span>Garantía establecida</span>
+                            <strong><%= centavos(requeridos.garantia) %></strong>
+                        </div>
+
+                        <% if (admin && reserva.estado === 'pendiente' && pagado.garantia === 0) { %>
+
+                            <form class="op-form"
+                                  action="/admin/eventos/<%= reserva.id %>/garantia"
+                                  method="POST"
+                                  data-confirmar="¿Guardar el importe de garantía?">
+
+                                <label class="ev-field">
+                                    <span>Depósito requerido ($)</span>
+                                    <input type="number"
+                                           name="monto_requerido"
+                                           min="0.01"
+                                           max="99999999.99"
+                                           step="0.01"
+                                           value="<%= deposito.monto_requerido %>"
+                                           required>
+                                </label>
+
+                                <button type="submit"
+                                        class="ev-btn ev-primary">
+                                    Guardar garantía
+                                </button>
+
+                            </form>
+
+                        <% } else { %>
+
+                            <p class="op-nota">
+                                <%= admin
+                                    ? 'El depósito no puede modificarse en este estado o después de recibir pagos.'
+                                    : 'Administración configura el importe de garantía.' %>
+                            </p>
+
+                        <% } %>
+
+                    </section>
+
+                    <!-- REGISTRAR PAGO -->
+                    <section class="op-panel">
+
+                        <p class="eyebrow">02 / COBROS</p>
+                        <h2>Registrar pago</h2>
+
+                        <% if (reserva.estado === 'pendiente' && cobrables.length) { %>
+
+                            <p class="op-muted">
+                                Puedes registrar abonos sin superar el saldo.
+                            </p>
+
+                            <form class="op-form"
+                                  id="formPago"
+                                  action="/caja/eventos/<%= reserva.id %>/pagos"
+                                  method="POST">
+
+                                <label class="ev-field">
+                                    <span>Concepto</span>
+
+                                    <select name="concepto"
+                                            id="conceptoPago"
+                                            required>
+
+                                        <option value="">Seleccionar concepto</option>
+
+                                        <% cobrables.forEach(clave => { %>
+
+                                            <option value="<%= clave %>"
+                                                    data-pendiente="<%= pendientes[clave] %>">
+                                                <%= conceptos[clave] %>
+                                            </option>
+
+                                        <% }) %>
+
+                                    </select>
+
+                                    <small id="saldoConcepto" class="op-muted">
+                                        Selecciona un concepto.
+                                    </small>
+                                </label>
+
+                                <label class="ev-field">
+                                    <span>Importe recibido ($)</span>
+                                    <input type="number"
+                                           id="montoPago"
+                                           name="monto"
+                                           min="0.01"
+                                           step="0.01"
+                                           required>
+                                </label>
+
+                                <label class="ev-field">
+                                    <span>Método de pago</span>
+
+                                    <select name="metodo_pago" required>
+                                        <option value="efectivo">Efectivo</option>
+                                        <option value="tarjeta">Tarjeta</option>
+                                        <option value="transferencia">Transferencia</option>
+                                    </select>
+                                </label>
+
+                                <label class="ev-field">
+                                    <span>Nombre del pagador</span>
+                                    <input type="text"
+                                           name="nombre_pagador"
+                                           maxlength="120"
+                                           value="<%= reserva.cliente_nombre %>"
+                                           required>
+                                </label>
+
+                                <button type="submit"
+                                        class="ev-btn ev-primary">
+                                    Registrar pago recibido
+                                </button>
+
+                            </form>
+
+                        <% } else { %>
+
+                            <p class="op-nota">
+                                <%= reserva.estado !== 'pendiente'
+                                    ? 'La reservación ya no admite cobros desde este formulario.'
+                                    : 'No hay conceptos configurados con saldo pendiente.' %>
+                            </p>
+
+                        <% } %>
+
+                    </section>
+
+                </div>
+
+                <!-- CONFIRMACIÓN -->
+                <section class="op-panel">
+
+                    <p class="eyebrow">03 / CONFIRMACIÓN</p>
+                    <h2>Confirmar reservación</h2>
+
+                    <% if (reserva.estado === 'pendiente') { %>
+
+                        <div class="op-lista">
+
+                            <% [
+                                ['Renta liquidada', pendientes.renta === 0],
+                                ['Alimentos liquidados o no requeridos', pendientes.alimentos === 0],
+                                ['Garantía configurada y recibida', requeridos.garantia > 0 && pendientes.garantia === 0]
+                            ].forEach(([texto, completo]) => { %>
+
+                                <div>
+                                    <span><%= texto %></span>
+                                    <strong class="<%= completo ? 'op-verde' : 'op-dorado' %>">
+                                        <%= completo ? '✓ Completo' : 'Pendiente' %>
+                                    </strong>
+                                </div>
+
+                            <% }) %>
+
+                        </div>
+
+                        <div class="op-importe">
+                            <span>Saldo de conceptos configurados</span>
+                            <strong><%= centavos(pendienteTotal) %></strong>
+                        </div>
+
+                        <form action="/caja/eventos/<%= reserva.id %>/confirmar"
+                              method="POST"
+                              data-confirmar="¿Confirmas que el evento está liquidado?">
+
+                            <button class="ev-btn ev-primary"
+                                    type="submit"
+                                    <%= puedeConfirmar ? '' : 'disabled' %>>
+                                Confirmar reservación
+                            </button>
+
+                        </form>
+
+                    <% } else { %>
+
+                        <p class="op-nota <%= reserva.estado === 'confirmada' ? 'op-correcto' : '' %>">
+                            Estado actual:
+                            <strong><%= estados[reserva.estado] %></strong>.
+                        </p>
+
+                        <a href="/eventos/<%= reserva.id %>/control"
+                           class="ev-btn ev-primary">
+                            Ir al control del evento
+                        </a>
+
+                    <% } %>
+
+                </section>
+
+                <!-- HISTORIAL DE PAGOS -->
+                <section class="op-panel">
+
+                    <div class="op-panel-header">
+                        <div>
+                            <p class="eyebrow">MOVIMIENTOS</p>
+                            <h2>Historial de pagos</h2>
+                        </div>
+
+                        <span class="op-muted">
+                            <%= pagos.length %> movimientos
+                        </span>
+                    </div>
+
+                    <% if (!pagos.length) { %>
+
+                        <p class="op-nota">Todavía no hay pagos registrados.</p>
+
+                    <% } else { %>
+
+                        <div class="op-tabla-scroll">
+
+                            <table class="op-tabla">
+
+                                <thead>
+                                    <tr>
+                                        <th>Folio</th>
+                                        <th>Concepto</th>
+                                        <th>Importe</th>
+                                        <th>Método</th>
+                                        <th>Pagador</th>
+                                        <th>Registro</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+
+                                    <% pagos.forEach(pago => { %>
+
+                                        <tr>
+                                            <td>#<%= pago.id %></td>
+
+                                            <td>
+                                                <%= conceptos[pago.concepto] || pago.concepto %>
+                                                <small><%= pago.movimiento %></small>
+                                            </td>
+
+                                            <td class="<%= pago.movimiento === 'devolucion' ? 'op-rojo' : 'op-verde' %>">
+                                                <%= pago.movimiento === 'devolucion' ? '−' : '+' %><%= pesos(pago.monto) %>
+                                            </td>
+
+                                            <td><%= pago.metodo_pago %></td>
+
+                                            <td><%= pago.nombre_pagador %></td>
+
+                                            <td>
+                                                <%= pago.fecha_texto %>
+                                                <small>
+                                                    <%= pago.empleado_nombre || 'Usuario anterior' %>
+                                                </small>
+                                            </td>
+                                        </tr>
+
+                                    <% }) %>
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    <% } %>
+
+                </section>
+
+            </div>
+        </main>
+    </div>
+</div>
+
+</body>
+</html>

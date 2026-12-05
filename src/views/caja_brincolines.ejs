@@ -1,0 +1,609 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Rentas de brincolines | Snacks & More</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/caja_eventos.css">
+    <link rel="stylesheet" href="/css/eventos_operacion.css">
+    <link rel="stylesheet" href="/css/rentas_brincolines.css">
+
+    <script src="/js/dashboard.js" defer></script>
+    <script src="/js/rentas_brincolines.js" defer></script>
+</head>
+
+<body class="eventos-page operacion-page rentas-page">
+
+<%
+    const admin = usuario.rol === 'admin';
+
+    const moneda = new Intl.NumberFormat('es-MX', {
+        style: 'currency',
+        currency: 'MXN'
+    });
+
+    const pesos = valor => moneda.format(Number(valor || 0));
+
+    const estados = {
+        reservada: 'Reservada',
+        en_uso: 'En uso',
+        finalizada: 'Unidad recibida',
+        cancelada: 'Cancelada'
+    };
+
+    const imagenValida = ruta =>
+        typeof ruta === 'string' &&
+        ruta.startsWith('/img/') &&
+        !ruta.includes('..') &&
+        !ruta.includes('\\');
+
+    const indicadores = [
+        ['reservada', 'Reservadas'],
+        ['en_uso', 'En uso'],
+        ['finalizada', 'Recibidas'],
+        ['cancelada', 'Canceladas']
+    ];
+%>
+
+<div class="app-layout">
+
+    <% if (admin) { %>
+        <%- include('partials/admin_sidebar', {
+            usuario,
+            paginaActiva: 'rentas'
+        }) %>
+    <% } %>
+
+    <div class="workspace <%= admin ? '' : 'eventos-cajero' %>">
+
+        <header class="topbar">
+
+            <% if (admin) { %>
+                <button type="button"
+                        id="menuToggle"
+                        class="menu-toggle"
+                        aria-label="Abrir menú"
+                        aria-controls="sidebar"
+                        aria-expanded="false">
+                    <span></span><span></span><span></span>
+                </button>
+            <% } else { %>
+                <a href="/" class="ev-btn ev-secondary">
+                    ← Panel
+                </a>
+            <% } %>
+
+            <div class="topbar-path">
+                <span>Eventos y brincolines</span>
+                <span class="path-divider">/</span>
+                <strong>Rentas a domicilio</strong>
+            </div>
+
+            <div class="topbar-right">
+                <span class="topbar-dot"></span>
+                <span><%= admin ? 'Administración' : 'Caja' %></span>
+            </div>
+
+        </header>
+
+        <main class="content">
+            <div class="content-inner">
+
+                <div class="page-heading ev-heading">
+
+                    <div>
+                        <p class="eyebrow">EVENTOS Y BRINCOLINES</p>
+                        <h1>Rentas de brincolines</h1>
+                        <p class="page-subtitle">
+                            Reservaciones, entregas y devoluciones a domicilio.
+                        </p>
+                    </div>
+
+                    <button type="button"
+                            id="nuevaRenta"
+                            class="ev-btn ev-primary">
+                        <span class="ev-plus">+</span>
+                        Nueva renta
+                    </button>
+
+                </div>
+
+                <% if (mensaje || error) { %>
+                    <div class="ev-alert <%= error ? 'ev-error' : '' %>"
+                         role="status">
+                        <span><%= error || mensaje %></span>
+                        <button type="button"
+                                data-cerrar-aviso
+                                aria-label="Cerrar">×</button>
+                    </div>
+                <% } %>
+
+                <!-- INDICADORES -->
+                <section class="ev-indicadores">
+
+                    <% indicadores.forEach(([estado, titulo], i) => { %>
+                        <article class="ev-stat">
+                            <div>
+                                <span><%= titulo %></span>
+                                <small>0<%= i + 1 %></small>
+                            </div>
+
+                            <strong>
+                                <%= rentas.filter(r => r.estado === estado).length %>
+                            </strong>
+
+                            <p>En el listado reciente</p>
+                        </article>
+                    <% }) %>
+
+                </section>
+
+                <!-- FILTROS -->
+                <section class="ev-filtros">
+
+                    <div class="ev-filtros-header">
+                        <div>
+                            <h2>Rentas registradas</h2>
+                            <p>
+                                <span id="cantidadRentas"><%= rentas.length %></span>
+                                de <%= rentas.length %> registros
+                            </p>
+                        </div>
+
+                        <% if (admin) { %>
+                            <a href="/admin/brincolines"
+                               class="ev-btn ev-secondary">
+                                Ver inventario ↗
+                            </a>
+                        <% } %>
+                    </div>
+
+                    <div class="ev-filtros-grid">
+
+                        <input type="search"
+                               id="buscarRenta"
+                               class="rt-busqueda"
+                               placeholder="Buscar cliente, código o folio..."
+                               aria-label="Buscar renta">
+
+                        <select id="filtroRenta"
+                                aria-label="Filtrar rentas">
+                            <option value="todos">Todos los estados</option>
+                            <option value="reservada">Reservadas</option>
+                            <option value="en_uso">En uso</option>
+                            <option value="finalizada">Unidades recibidas</option>
+                            <option value="cancelada">Canceladas</option>
+                            <option value="pendiente_financiero">
+                                Cierre económico pendiente
+                            </option>
+                            <option value="cerrada">Cierre completo</option>
+                        </select>
+
+                        <input type="date"
+                               id="fechaFiltroRenta"
+                               aria-label="Fecha de inicio">
+
+                        <button type="button"
+                                class="ev-btn ev-secondary"
+                                id="limpiarFiltrosRenta">
+                            Limpiar
+                        </button>
+
+                    </div>
+
+                </section>
+
+                <!-- TARJETAS -->
+                <section class="rt-grid">
+
+                    <% rentas.forEach(r => { %>
+
+                        <article class="rt-card"
+                                 data-renta
+                                 data-busqueda="<%= [r.id, r.cliente_nombre, r.codigo, r.brincolin_nombre].join(' ') %>"
+                                 data-estado="<%= r.estado %>"
+                                 data-fecha="<%= r.fecha_evento %>"
+                                 data-cerrada="<%= r.finanzas.cierreEconomico ? '1' : '0' %>">
+
+                            <div class="rt-foto">
+
+                                <span>Sin fotografía</span>
+
+                                <% if (imagenValida(r.imagen)) { %>
+                                    <img src="<%= r.imagen %>"
+                                         alt="<%= r.brincolin_nombre %>"
+                                         loading="lazy">
+                                <% } %>
+
+                                <div class="rt-foto-etiqueta">
+                                    <span class="ev-estado <%= r.estado %>">
+                                        <i></i>
+                                        <%= r.finanzas.cierreEconomico &&
+                                            r.estado === 'finalizada'
+                                            ? 'Cerrada'
+                                            : estados[r.estado] %>
+                                    </span>
+                                </div>
+
+                            </div>
+
+                            <div class="rt-card-body">
+
+                                <div class="rt-referencia">
+                                    <span>RENTA #<%= r.id %></span>
+                                    <span><%= r.codigo %></span>
+                                </div>
+
+                                <h3><%= r.brincolin_nombre %></h3>
+
+                                <dl class="op-datos">
+
+                                    <div>
+                                        <dt>Cliente</dt>
+                                        <dd><%= r.cliente_nombre %></dd>
+                                    </div>
+
+                                    <div>
+                                        <dt>Teléfono</dt>
+                                        <dd><%= r.cliente_telefono %></dd>
+                                    </div>
+
+                                    <div>
+                                        <dt>Inicio programado</dt>
+                                        <dd><%= r.inicio_texto %></dd>
+                                    </div>
+
+                                    <div>
+                                        <dt>Fin programado</dt>
+                                        <dd><%= r.fin_texto %></dd>
+                                    </div>
+
+                                    <div class="ev-full">
+                                        <dt>Domicilio</dt>
+                                        <dd><%= r.domicilio %></dd>
+                                    </div>
+
+                                    <div>
+                                        <dt>Garantía</dt>
+                                        <dd><%= pesos(r.deposito_acordado) %></dd>
+                                    </div>
+
+                                    <div>
+                                        <dt>Precio de renta</dt>
+                                        <dd><%= pesos(r.precio_acordado) %></dd>
+                                    </div>
+
+                                </dl>
+
+                                <div class="rt-siguiente <%= r.finanzas.cierreEconomico ? 'rt-completo' : '' %>">
+                                    <small>ESTADO DEL PROCESO</small>
+                                    <strong><%= r.finanzas.siguiente %></strong>
+                                </div>
+
+                                <div class="ev-acciones">
+
+                                    <a href="/caja/brincolines/rentas/<%= r.id %>/pagos"
+                                       class="ev-btn <%= r.estado === 'reservada' && !r.finanzas.liquidada ? 'ev-primary' : 'ev-secondary' %>">
+                                        Pagos
+                                    </a>
+
+                                    <a href="/caja/brincolines/rentas/<%= r.id %>/control"
+                                       class="ev-btn <%= r.estado === 'reservada' && !r.finanzas.liquidada ? 'ev-secondary' : 'ev-primary' %>">
+                                        Control de la renta
+                                    </a>
+
+                                </div>
+
+                            </div>
+
+                        </article>
+
+                    <% }) %>
+
+                </section>
+
+                <div id="rentasVacio"
+                     class="ev-vacio"
+                     <%= rentas.length ? 'hidden' : '' %>>
+
+                    <h3>No hay rentas para mostrar</h3>
+                    <p>Registra una nueva renta o modifica los filtros.</p>
+
+                </div>
+
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- ==========================================
+     REGISTRAR NUEVA RENTA
+     ========================================== -->
+
+<dialog id="rentaDialog"
+        class="ev-dialog"
+        aria-labelledby="tituloRenta">
+
+    <header class="ev-dialog-header">
+
+        <div>
+            <p class="eyebrow">REGISTRO DE RENTAS</p>
+            <h2 id="tituloRenta">Nueva renta a domicilio</h2>
+            <p>Configura el servicio y selecciona una unidad física.</p>
+        </div>
+
+        <button type="button"
+                class="ev-close"
+                data-cerrar-renta
+                aria-label="Cerrar">×</button>
+
+    </header>
+
+    <form action="/caja/brincolines/rentas"
+          method="POST"
+          id="formRenta">
+
+        <div class="ev-dialog-body">
+
+            <div id="errorRenta"
+                 class="ev-alert ev-error"
+                 role="alert"
+                 hidden></div>
+
+            <!-- HORARIO -->
+            <section class="ev-form-section">
+
+                <h3>01. Horario del servicio</h3>
+
+                <div class="ev-form-grid">
+
+                    <label class="ev-field">
+                        <span>Fecha y hora de inicio</span>
+                        <input type="datetime-local"
+                               name="inicio"
+                               id="inicioRenta"
+                               required>
+                    </label>
+
+                    <label class="ev-field">
+                        <span>Fecha y hora de finalización</span>
+                        <input type="datetime-local"
+                               name="fin"
+                               id="finRenta"
+                               required>
+                    </label>
+
+                </div>
+
+            </section>
+
+            <!-- ESPACIO DISPONIBLE -->
+            <section class="ev-form-section">
+
+                <h3>02. Requisitos del domicilio</h3>
+
+                <div class="ev-form-grid">
+
+                    <label class="ev-field">
+                        <span>Largo disponible (m)</span>
+
+                        <input type="number"
+                               name="espacio_disponible_largo_m"
+                               id="largoRenta"
+                               min="0.01"
+                               max="9999.99"
+                               step="0.01"
+                               required>
+                    </label>
+
+                    <label class="ev-field">
+                        <span>Ancho disponible (m)</span>
+
+                        <input type="number"
+                               name="espacio_disponible_ancho_m"
+                               id="anchoRenta"
+                               min="0.01"
+                               max="9999.99"
+                               step="0.01"
+                               required>
+                    </label>
+
+                    <label class="op-check ev-full">
+
+                        <input type="checkbox"
+                               name="electricidad_confirmada"
+                               id="electricidadRenta"
+                               value="1">
+
+                        El domicilio cuenta con conexión eléctrica.
+
+                    </label>
+
+                    <label class="op-check ev-full">
+
+                        <input type="checkbox"
+                               name="espacio_confirmado"
+                               value="1"
+                               required>
+
+                        El cliente confirma que cuenta con el espacio necesario.
+
+                    </label>
+
+                </div>
+
+                <button type="button"
+                        id="consultarBrincolines"
+                        class="ev-btn ev-primary rt-consultar">
+
+                    Consultar brincolines disponibles
+
+                </button>
+
+                <p id="mensajeDisponibilidadRenta"
+                   class="op-nota"
+                   role="status">
+
+                    Completa el horario y los requisitos de instalación.
+
+                </p>
+
+            </section>
+
+            <!-- INVENTARIO -->
+            <section class="ev-form-section">
+
+                <h3>03. Seleccionar brincolín</h3>
+
+                <div id="unidadesDisponibles"
+                     class="ev-opciones">
+
+                    <p class="ev-nota">
+                        Consulta primero la disponibilidad.
+                    </p>
+
+                </div>
+
+                <div id="unidadSeleccionada"
+                     class="op-nota op-correcto"
+                     hidden></div>
+
+            </section>
+
+            <!-- CLIENTE -->
+            <section class="ev-form-section">
+
+                <h3>04. Cliente y domicilio de entrega</h3>
+
+                <div class="ev-form-grid">
+
+                    <label class="ev-field">
+
+                        <span>Nombre del cliente</span>
+
+                        <input type="text"
+                               name="cliente_nombre"
+                               maxlength="120"
+                               required>
+
+                    </label>
+
+                    <label class="ev-field">
+
+                        <span>Teléfono</span>
+
+                        <input type="tel"
+                               name="cliente_telefono"
+                               maxlength="25"
+                               required>
+
+                    </label>
+
+                    <label class="ev-field ev-full">
+
+                        <span>Domicilio completo</span>
+
+                        <textarea name="domicilio"
+                                  maxlength="350"
+                                  rows="2"
+                                  required></textarea>
+
+                    </label>
+
+                    <label class="ev-field ev-full">
+
+                        <span>Referencias del domicilio</span>
+
+                        <textarea name="referencias"
+                                  maxlength="500"
+                                  rows="2"></textarea>
+
+                    </label>
+
+                    <label class="ev-field ev-full">
+
+                        <span>Observaciones</span>
+
+                        <textarea name="observaciones"
+                                  maxlength="2000"
+                                  rows="3"></textarea>
+
+                    </label>
+
+                    <label class="op-check ev-full">
+
+                        <input type="checkbox"
+                               name="condiciones_aceptadas"
+                               value="1"
+                               required>
+
+                        El cliente acepta las condiciones de renta,
+                        instalación, cuidado y devolución.
+
+                    </label>
+
+                </div>
+
+            </section>
+
+            <!-- TOTAL -->
+            <section class="ev-form-section">
+
+                <h3>05. Resumen económico</h3>
+
+                <div class="ev-resumen-precio">
+
+                    <div>
+                        <span>Precio de renta</span>
+                        <strong id="precioRenta">$0.00</strong>
+                    </div>
+
+                    <div>
+                        <span>Depósito de garantía</span>
+                        <strong id="garantiaRenta">$0.00</strong>
+                    </div>
+
+                    <div class="ev-resumen-total">
+                        <span>Total inicial</span>
+                        <strong id="totalRenta">$0.00</strong>
+                    </div>
+
+                    <p>
+                        La garantía se resolverá después de recibir
+                        e inspeccionar el brincolín.
+                    </p>
+
+                </div>
+
+            </section>
+
+        </div>
+
+        <footer class="ev-dialog-footer">
+
+            <button type="button"
+                    class="ev-btn ev-secondary"
+                    data-cerrar-renta>
+                Cancelar
+            </button>
+
+            <button type="submit"
+                    id="guardarRenta"
+                    class="ev-btn ev-primary"
+                    disabled>
+                Registrar renta
+            </button>
+
+        </footer>
+
+    </form>
+
+</dialog>
+
+</body>
+</html>

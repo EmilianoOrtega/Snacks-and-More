@@ -1,0 +1,1003 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Control del evento | Snacks & More</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/caja_eventos.css">
+    <link rel="stylesheet" href="/css/eventos_operacion.css">
+
+    <script src="/js/dashboard.js" defer></script>
+    <script src="/js/eventos_operacion.js" defer></script>
+</head>
+
+<body class="eventos-page operacion-page">
+
+<%
+    const admin = usuario.rol === 'admin';
+
+    const moneda = new Intl.NumberFormat('es-MX', {
+        style: 'currency',
+        currency: 'MXN'
+    });
+
+    const pesos = valor => moneda.format(Number(valor || 0));
+    const centavos = valor => pesos(Number(valor || 0) / 100);
+
+    const estados = {
+        pendiente: 'Pendiente',
+        confirmada: 'Confirmada',
+        en_curso: 'En curso',
+        finalizada: 'Finalizada',
+        cancelada: 'Cancelada'
+    };
+
+    const imagenValida = ruta =>
+        typeof ruta === 'string' &&
+        ruta.startsWith('/img/') &&
+        !ruta.includes('..') &&
+        !ruta.includes('\\');
+
+    const incidencias = [
+        ['basura_fuera_area', 'Basura fuera del área permitida'],
+        ['comida_tirada', 'Alimentos o bebidas derramados'],
+        ['danos_mobiliario', 'Daños en el mobiliario'],
+        ['danos_brincolin', 'Daños en los brincolines']
+    ];
+
+    const puedeInspeccionar =
+        admin &&
+        reserva.estado === 'en_curso' &&
+        deposito?.estado === 'recibido';
+
+    const puedeResolver =
+        puedeInspeccionar && Boolean(inspeccion);
+
+    const pendientesLiberar = brincolines.filter(b =>
+        ['reservado', 'en_uso'].includes(b.estado_ocupacion)
+    );
+
+    const etapas = [
+        ['Confirmación', ['confirmada', 'en_curso', 'finalizada'].includes(reserva.estado)],
+        ['Entrega del salón', Number(reserva.responsable_presente) === 1],
+        ['Inspección', Boolean(inspeccion)],
+        ['Garantía', garantiaResuelta && pendienteMulta === 0],
+        ['Finalización', reserva.estado === 'finalizada']
+    ];
+%>
+
+<div class="app-layout">
+
+    <% if (admin) { %>
+        <%- include('partials/admin_sidebar', {
+            usuario,
+            paginaActiva: 'eventos'
+        }) %>
+    <% } %>
+
+    <div class="workspace <%= admin ? '' : 'eventos-cajero' %>">
+
+        <!-- BARRA SUPERIOR -->
+        <header class="topbar">
+
+            <% if (admin) { %>
+
+                <button type="button" id="menuToggle"
+                        class="menu-toggle"
+                        aria-label="Abrir menú"
+                        aria-controls="sidebar"
+                        aria-expanded="false">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+
+            <% } else { %>
+
+                <a href="/" class="ev-btn ev-secondary">
+                    ← Panel
+                </a>
+
+            <% } %>
+
+            <div class="topbar-path">
+                <span>Reservaciones</span>
+                <span class="path-divider">/</span>
+                <strong>Control del evento</strong>
+            </div>
+
+            <div class="topbar-right">
+                <span class="topbar-dot"></span>
+                <span><%= admin ? 'Administración' : 'Caja' %></span>
+            </div>
+
+        </header>
+
+        <main class="content">
+            <div class="content-inner">
+
+                <!-- ENCABEZADO -->
+                <div class="page-heading ev-heading">
+
+                    <div>
+                        <p class="eyebrow">CONTROL DE EVENTOS</p>
+                        <h1>Evento #<%= reserva.id %></h1>
+                        <p class="page-subtitle">
+                            Entrega, revisión y cierre del servicio.
+                        </p>
+                    </div>
+
+                    <div class="op-actions">
+
+                        <a href="/caja/eventos"
+                           class="ev-btn ev-secondary">
+                            ← Reservaciones
+                        </a>
+
+                        <a href="/caja/eventos/<%= reserva.id %>/pagos"
+                           class="ev-btn ev-primary">
+                            Ver pagos
+                        </a>
+
+                    </div>
+
+                </div>
+
+                <!-- MENSAJES -->
+                <% if (mensaje || error) { %>
+
+                    <div class="ev-alert <%= error ? 'ev-error' : '' %>"
+                         role="status">
+
+                        <span><%= error || mensaje %></span>
+
+                        <button type="button"
+                                data-cerrar-aviso
+                                aria-label="Cerrar">×</button>
+
+                    </div>
+
+                <% } %>
+
+                <!-- PROGRESO -->
+                <section class="op-progreso">
+
+                    <% etapas.forEach(([titulo, completa], i) => { %>
+
+                        <div class="op-paso <%= completa ? 'completo' : '' %>">
+                            <span><%= completa ? '✓' : i + 1 %></span>
+                            <strong><%= titulo %></strong>
+                        </div>
+
+                    <% }) %>
+
+                </section>
+
+                <!-- INFORMACIÓN GENERAL -->
+                <section class="op-panel">
+
+                    <div class="op-panel-header">
+
+                        <div>
+                            <p class="eyebrow">INFORMACIÓN GENERAL</p>
+                            <h2><%= reserva.cliente_nombre %></h2>
+
+                            <p class="op-muted">
+                                <%= reserva.inicio_texto %> —
+                                <%= reserva.fin_texto %>
+                            </p>
+                        </div>
+
+                        <span class="ev-estado <%= reserva.estado %>">
+                            <i></i>
+                            <%= estados[reserva.estado] %>
+                        </span>
+
+                    </div>
+
+                    <!-- FOTOGRAFÍAS -->
+                    <div class="op-fotos">
+
+                        <figure class="op-foto">
+
+                            <div class="ev-foto-marco">
+                                <span>Sin fotografía</span>
+
+                                <% if (imagenValida(reserva.salon_imagen)) { %>
+
+                                    <img src="<%= reserva.salon_imagen %>"
+                                         alt="<%= reserva.salon_nombre %>">
+
+                                <% } %>
+                            </div>
+
+                            <figcaption>
+                                <small>SALÓN</small>
+                                <strong><%= reserva.salon_nombre %></strong>
+                            </figcaption>
+
+                        </figure>
+
+                        <% brincolines.forEach(b => { %>
+
+                            <figure class="op-foto op-foto-brin">
+
+                                <div class="ev-foto-marco">
+                                    <span>Sin fotografía</span>
+
+                                    <% if (imagenValida(b.imagen)) { %>
+
+                                        <img src="<%= b.imagen %>"
+                                             alt="<%= b.nombre %>">
+
+                                    <% } %>
+                                </div>
+
+                                <figcaption>
+                                    <small><%= b.codigo %></small>
+                                    <strong><%= b.nombre %></strong>
+
+                                    <span class="op-muted">
+                                        <%= b.estado_ocupacion.replaceAll('_', ' ') %>
+                                    </span>
+                                </figcaption>
+
+                            </figure>
+
+                        <% }) %>
+
+                    </div>
+
+                    <% if (!brincolines.length) { %>
+
+                        <p class="op-nota">
+                            No hay brincolines asignados a este evento.
+                        </p>
+
+                    <% } %>
+
+                    <dl class="op-datos">
+
+                        <div>
+                            <dt>Teléfono del cliente</dt>
+                            <dd><%= reserva.cliente_telefono %></dd>
+                        </div>
+
+                        <div>
+                            <dt>Invitados</dt>
+                            <dd>
+                                <%= reserva.cantidad_personas %> de
+                                <%= reserva.capacidad_maxima %>
+                            </dd>
+                        </div>
+
+                        <div>
+                            <dt>Responsable</dt>
+                            <dd><%= reserva.responsable_nombre %></dd>
+                        </div>
+
+                        <div>
+                            <dt>Teléfono del responsable</dt>
+                            <dd><%= reserva.responsable_telefono %></dd>
+                        </div>
+
+                        <div>
+                            <dt>Brincolines contratados</dt>
+                            <dd><%= reserva.cantidad_brincolines %></dd>
+                        </div>
+
+                        <div>
+                            <dt>Precio contratado</dt>
+                            <dd><%= pesos(reserva.precio_total) %></dd>
+                        </div>
+
+                    </dl>
+
+                    <% if (reserva.observaciones) { %>
+
+                        <p class="op-nota">
+                            <strong>Observaciones:</strong>
+                            <%= reserva.observaciones %>
+                        </p>
+
+                    <% } %>
+
+                    <!-- PAQUETE DE COMIDA -->
+                    <div class="op-paquete">
+
+                        <div>
+
+                            <p class="eyebrow">PAQUETE DE ALIMENTOS</p>
+                            <h3><%= reserva.paquete_nombre %></h3>
+
+                            <% if (Number(reserva.con_alimentos) === 1) { %>
+
+                                <p><%= reserva.paquete_descripcion || '' %></p>
+
+                                <p>
+                                    Entrega programada:
+                                    <strong>
+                                        <%= reserva.alimentos_texto || 'Sin horario' %>
+                                    </strong>
+                                </p>
+
+                            <% } else { %>
+
+                                <p>No incluye servicio de alimentos.</p>
+
+                            <% } %>
+
+                        </div>
+
+                        <strong>
+                            <%= pesos(reserva.precio_alimentos) %>
+                        </strong>
+
+                    </div>
+
+                </section>
+
+                <div class="op-columnas">
+
+                    <!-- =====================================
+                         FASE 1: ENTREGA DEL SALÓN
+                         ===================================== -->
+
+                    <section class="op-panel">
+
+                        <p class="eyebrow">01 / ENTREGA</p>
+                        <h2>Apertura del salón</h2>
+
+                        <% if (Number(reserva.responsable_presente) === 1) { %>
+
+                            <div class="op-nota op-correcto">
+                                Responsable verificado correctamente.
+                                <br>
+                                <%= reserva.verificado_texto || '' %>
+                            </div>
+
+                        <% } else if (reserva.estado === 'confirmada') { %>
+
+                            <p class="op-muted">
+                                Puedes entregar el salón sin esperar la hora
+                                programada. Verifica primero al responsable.
+                            </p>
+
+                            <form class="op-form"
+                                  action="/eventos/<%= reserva.id %>/iniciar"
+                                  method="POST"
+                                  data-confirmar="¿Confirmas la entrega del salón y sus brincolines?">
+
+                                <label class="ev-field">
+                                    <span>Nombre del adulto responsable</span>
+
+                                    <input type="text"
+                                           name="responsable_confirmado"
+                                           maxlength="120"
+                                           required>
+                                </label>
+
+                                <label class="ev-check">
+
+                                    <input type="checkbox"
+                                           name="adulto_presente"
+                                           value="1"
+                                           required>
+
+                                    El adulto responsable está presente.
+
+                                </label>
+
+                                <label class="ev-check">
+
+                                    <input type="checkbox"
+                                           name="identidad_verificada"
+                                           value="1"
+                                           required>
+
+                                    Verifiqué su identidad y mayoría de edad.
+
+                                </label>
+
+                                <button type="submit"
+                                        class="ev-btn ev-primary">
+                                    Entregar salón e iniciar evento
+                                </button>
+
+                            </form>
+
+                        <% } else { %>
+
+                            <p class="op-nota">
+
+                                <% if (reserva.estado === 'pendiente') { %>
+
+                                    Primero liquida los pagos y confirma la reservación.
+
+                                <% } else { %>
+
+                                    La apertura no está disponible en este estado.
+
+                                <% } %>
+
+                            </p>
+
+                        <% } %>
+
+                    </section>
+
+                    <!-- =====================================
+                         FASE 2: INSPECCIÓN FINAL
+                         ===================================== -->
+
+                    <section class="op-panel">
+
+                        <p class="eyebrow">02 / REVISIÓN</p>
+                        <h2>Inspección final</h2>
+
+                        <% if (inspeccion) { %>
+
+                            <!-- INSPECCIÓN COMPLETADA -->
+
+                            <p class="op-nota op-correcto">
+                                Inspección registrada correctamente.
+                                <br>
+                                <%= inspeccion.revisado_texto %>
+                            </p>
+
+                            <div class="op-lista">
+
+                                <% incidencias.forEach(([campo, texto]) => { %>
+
+                                    <div>
+                                        <span><%= texto %></span>
+
+                                        <strong class="<%= Number(inspeccion[campo]) === 1 ? 'op-rojo' : 'op-verde' %>">
+
+                                            <%= Number(inspeccion[campo]) === 1
+                                                ? 'Detectado'
+                                                : 'Sin incidencia' %>
+
+                                        </strong>
+                                    </div>
+
+                                <% }) %>
+
+                            </div>
+
+                            <% if (inspeccion.observaciones) { %>
+
+                                <p class="op-nota">
+                                    <strong>Observaciones:</strong>
+                                    <%= inspeccion.observaciones %>
+                                </p>
+
+                            <% } %>
+
+                        <% } %>
+
+                        <!-- FORMULARIO DE INSPECCIÓN -->
+
+                        <% if (puedeInspeccionar) { %>
+
+                            <!--
+                                Si ya existe una inspección,
+                                el formulario queda oculto
+                                dentro de un desplegable.
+                            -->
+
+                            <% if (inspeccion) { %>
+
+                                <details class="ev-paquete-detalle">
+
+                                    <summary>
+                                        Editar inspección
+                                    </summary>
+
+                            <% } %>
+
+                            <p class="op-muted">
+                                Marca únicamente los problemas encontrados.
+                                Si no hay daños, deja todas las opciones sin marcar.
+                            </p>
+
+                            <form class="op-form"
+                                  action="/admin/eventos/<%= reserva.id %>/inspeccion"
+                                  method="POST">
+
+                                <% incidencias.forEach(([campo, texto]) => { %>
+
+                                    <label class="op-check">
+
+                                        <input type="checkbox"
+                                               name="<%= campo %>"
+                                               value="1"
+                                               <%= Number(inspeccion?.[campo]) === 1 ? 'checked' : '' %>>
+
+                                        <%= texto %>
+
+                                    </label>
+
+                                <% }) %>
+
+                                <label class="ev-field">
+
+                                    <span>Observaciones</span>
+
+                                    <textarea name="observaciones"
+                                              maxlength="2000"
+                                              rows="3"><%= inspeccion?.observaciones || '' %></textarea>
+
+                                </label>
+
+                                <button type="submit"
+                                        class="ev-btn ev-primary">
+
+                                    <%= inspeccion
+                                        ? 'Actualizar inspección'
+                                        : 'Guardar inspección' %>
+
+                                </button>
+
+                            </form>
+
+                            <% if (inspeccion) { %>
+
+                                </details>
+
+                            <% } %>
+
+                        <% } else if (!inspeccion) { %>
+
+                            <p class="op-nota">
+
+                                <%= admin
+                                    ? 'Disponible después de abrir el evento.'
+                                    : 'La inspección corresponde a Administración.' %>
+
+                            </p>
+
+                        <% } %>
+
+                    </section>
+
+                    <!-- =====================================
+                         FASE 3: GARANTÍA
+                         ===================================== -->
+
+                    <section class="op-panel">
+
+                        <p class="eyebrow">03 / GARANTÍA</p>
+                        <h2>Resolución del depósito</h2>
+
+                        <div class="op-lista">
+
+                            <div>
+                                <span>Depósito requerido</span>
+                                <strong><%= centavos(montoGarantia) %></strong>
+                            </div>
+
+                            <div>
+                                <span>Estado</span>
+                                <strong><%= deposito?.estado || 'Sin registro' %></strong>
+                            </div>
+
+                        </div>
+
+                        <% if (garantiaResuelta) { %>
+
+                            <!-- GARANTÍA RESUELTA -->
+
+                            <p class="op-nota op-correcto">
+                                La garantía ha sido resuelta correctamente.
+                            </p>
+
+                            <div class="op-lista">
+
+                                <div>
+                                    <span>Retenido</span>
+                                    <strong>
+                                        <%= pesos(deposito.monto_retenido) %>
+                                    </strong>
+                                </div>
+
+                                <div>
+                                    <span>Devuelto</span>
+                                    <strong>
+                                        <%= pesos(
+                                            Number(deposito.monto_requerido) -
+                                            Number(deposito.monto_retenido)
+                                        ) %>
+                                    </strong>
+                                </div>
+
+                                <div>
+                                    <span>Cargo adicional</span>
+                                    <strong>
+                                        <%= centavos(cargoAdicional) %>
+                                    </strong>
+                                </div>
+
+                            </div>
+
+                            <% if (deposito.motivo_retencion) { %>
+
+                                <p class="op-nota">
+                                    <%= deposito.motivo_retencion %>
+                                </p>
+
+                            <% } %>
+
+                        <% } else if (puedeResolver) { %>
+
+                            <!-- FORMULARIO DE GARANTÍA -->
+
+                            <form class="op-form"
+                                  id="formResolverGarantia"
+                                  data-garantia="<%= montoGarantia %>"
+                                  action="/admin/eventos/<%= reserva.id %>/garantia/resolver"
+                                  method="POST">
+
+                                <div class="op-form-grid">
+
+                                    <label class="ev-field">
+
+                                        <span>Importe retenido ($)</span>
+
+                                        <input type="number"
+                                               name="monto_retenido"
+                                               id="montoRetenido"
+                                               min="0"
+                                               max="<%= (montoGarantia / 100).toFixed(2) %>"
+                                               step="0.01"
+                                               value="0.00"
+                                               required>
+
+                                    </label>
+
+                                    <label class="ev-field">
+
+                                        <span>Cargo adicional ($)</span>
+
+                                        <input type="number"
+                                               name="cargo_adicional"
+                                               id="cargoAdicional"
+                                               min="0"
+                                               max="99999999.99"
+                                               step="0.01"
+                                               value="0.00"
+                                               required>
+
+                                    </label>
+
+                                </div>
+
+                                <label class="ev-field">
+
+                                    <span>Motivo de retención o cargo</span>
+
+                                    <textarea name="motivo_retencion"
+                                              id="motivoRetencion"
+                                              maxlength="500"
+                                              rows="3"></textarea>
+
+                                </label>
+
+                                <div class="op-importe">
+
+                                    <span>Total por devolver</span>
+
+                                    <strong id="totalDevolver">
+                                        <%= centavos(montoGarantia) %>
+                                    </strong>
+
+                                </div>
+
+                                <div id="planDevoluciones"
+                                     class="op-lista"></div>
+
+                                <label class="ev-check"
+                                       id="bloqueConfirmacionDevolucion">
+
+                                    <input type="checkbox"
+                                           id="devolucionesRealizadas"
+                                           name="devoluciones_realizadas"
+                                           value="1">
+
+                                    Confirmo que realicé las devoluciones
+                                    por los métodos y a los pagadores
+                                    correspondientes.
+
+                                </label>
+
+                                <button type="submit"
+                                        class="ev-btn ev-primary">
+                                    Resolver garantía
+                                </button>
+
+                            </form>
+
+                        <% } else { %>
+
+                            <p class="op-nota">
+                                Registra la inspección antes de resolver el depósito.
+                            </p>
+
+                        <% } %>
+
+                    </section>
+
+                    <!-- =====================================
+                         FASE 4: FINALIZACIÓN
+                         ===================================== -->
+
+                    <section class="op-panel">
+
+                        <p class="eyebrow">04 / FINALIZACIÓN</p>
+                        <h2>Cierre del evento</h2>
+
+                        <% if (garantiaResuelta && cargoAdicional > 0) { %>
+
+                            <div class="op-importe">
+
+                                <span>Cargo pendiente</span>
+
+                                <strong>
+                                    <%= centavos(pendienteMulta) %>
+                                </strong>
+
+                            </div>
+
+                            <% if (reserva.estado === 'en_curso' && pendienteMulta > 0) { %>
+
+                                <form class="op-form"
+                                      action="/eventos/<%= reserva.id %>/multa"
+                                      method="POST"
+                                      data-confirmar="¿Confirmas que recibiste este pago?">
+
+                                    <label class="ev-field">
+
+                                        <span>Importe recibido ($)</span>
+
+                                        <input type="number"
+                                               name="monto"
+                                               min="0.01"
+                                               max="<%= (pendienteMulta / 100).toFixed(2) %>"
+                                               step="0.01"
+                                               required>
+
+                                    </label>
+
+                                    <label class="ev-field">
+
+                                        <span>Método de pago</span>
+
+                                        <select name="metodo_pago" required>
+                                            <option value="efectivo">Efectivo</option>
+                                            <option value="tarjeta">Tarjeta</option>
+                                            <option value="transferencia">Transferencia</option>
+                                        </select>
+
+                                    </label>
+
+                                    <label class="ev-field">
+
+                                        <span>Nombre del pagador</span>
+
+                                        <input type="text"
+                                               name="nombre_pagador"
+                                               maxlength="120"
+                                               value="<%= reserva.cliente_nombre %>"
+                                               required>
+
+                                    </label>
+
+                                    <button type="submit"
+                                            class="ev-btn ev-secondary">
+                                        Registrar cargo adicional
+                                    </button>
+
+                                </form>
+
+                            <% } %>
+
+                        <% } %>
+
+                        <div class="op-lista op-requisitos">
+
+                            <% [
+                                [
+                                    'Evento abierto',
+                                    reserva.estado === 'en_curso' ||
+                                    reserva.estado === 'finalizada'
+                                ],
+                                [
+                                    'Inspección registrada',
+                                    Boolean(inspeccion)
+                                ],
+                                [
+                                    'Garantía resuelta',
+                                    garantiaResuelta
+                                ],
+                                [
+                                    'Sin cargos pendientes',
+                                    pendienteMulta === 0
+                                ]
+                            ].forEach(([texto, correcto]) => { %>
+
+                                <div>
+
+                                    <span><%= texto %></span>
+
+                                    <strong class="<%= correcto ? 'op-verde' : 'op-dorado' %>">
+                                        <%= correcto ? '✓ Completo' : 'Pendiente' %>
+                                    </strong>
+
+                                </div>
+
+                            <% }) %>
+
+                        </div>
+
+                        <% if (reserva.estado === 'finalizada') { %>
+
+                            <p class="op-nota op-correcto">
+                                El evento ha finalizado correctamente.
+                            </p>
+
+                        <% } else if (puedeFinalizar) { %>
+
+                            <form action="/admin/eventos/<%= reserva.id %>/finalizar"
+                                  method="POST"
+                                  data-confirmar="¿Confirmas la finalización del evento?">
+
+                                <button class="ev-btn ev-primary op-full"
+                                        type="submit">
+                                    Finalizar evento
+                                </button>
+
+                            </form>
+
+                        <% } else { %>
+
+                            <p class="op-nota">
+                                Completa los requisitos del cierre.
+                                La hora programada no impide finalizar.
+                            </p>
+
+                        <% } %>
+
+                        <!-- LIBERACIÓN DE BRINCOLINES -->
+
+                        <% if (
+                            admin &&
+                            ['finalizada', 'cancelada'].includes(reserva.estado) &&
+                            pendientesLiberar.length
+                        ) { %>
+
+                            <div class="op-nota op-pendiente">
+
+                                Quedan <%= pendientesLiberar.length %>
+                                unidades por recibir y liberar.
+
+                            </div>
+
+                            <a class="ev-btn ev-secondary op-full"
+                               href="/admin/brincolines/asignaciones?evento=<%= reserva.id %>">
+
+                                Recibir y liberar brincolines ↗
+
+                            </a>
+
+                        <% } %>
+
+                    </section>
+
+                </div>
+
+                <!-- =====================================
+                     HISTORIAL FINANCIERO
+                     ===================================== -->
+
+                <section class="op-panel">
+
+                    <div class="op-panel-header">
+
+                        <div>
+                            <p class="eyebrow">HISTORIAL FINANCIERO</p>
+                            <h2>Garantías y cargos adicionales</h2>
+                        </div>
+
+                    </div>
+
+                    <% if (!historial.length) { %>
+
+                        <p class="op-nota">
+                            Todavía no hay movimientos.
+                        </p>
+
+                    <% } else { %>
+
+                        <div class="op-tabla-scroll">
+
+                            <table class="op-tabla">
+
+                                <thead>
+                                    <tr>
+                                        <th>Folio</th>
+                                        <th>Concepto</th>
+                                        <th>Importe</th>
+                                        <th>Método</th>
+                                        <th>Pagador</th>
+                                        <th>Fecha</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+
+                                    <% historial.forEach(p => { %>
+
+                                        <tr>
+
+                                            <td>
+
+                                                #<%= p.id %>
+
+                                                <% if (p.pago_origen_id) { %>
+
+                                                    <small>
+                                                        Origen #<%= p.pago_origen_id %>
+                                                    </small>
+
+                                                <% } %>
+
+                                            </td>
+
+                                            <td>
+
+                                                <%= p.concepto %>
+
+                                                <small>
+                                                    <%= p.movimiento %>
+                                                </small>
+
+                                            </td>
+
+                                            <td class="<%= p.movimiento === 'devolucion' ? 'op-rojo' : 'op-verde' %>">
+
+                                                <%= p.movimiento === 'devolucion' ? '−' : '+' %><%= pesos(p.monto) %>
+
+                                            </td>
+
+                                            <td><%= p.metodo_pago %></td>
+                                            <td><%= p.nombre_pagador %></td>
+                                            <td><%= p.fecha_texto %></td>
+
+                                        </tr>
+
+                                    <% }) %>
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    <% } %>
+
+                </section>
+
+            </div>
+        </main>
+    </div>
+</div>
+
+<script type="application/json" id="datosPagosGarantia"><%- JSON.stringify(pagosGarantia).replace(/</g, '\\u003c') %></script>
+
+</body>
+</html>

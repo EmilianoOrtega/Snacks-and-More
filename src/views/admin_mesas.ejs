@@ -1,0 +1,516 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#202826">
+
+    <title>Gestión de mesas | Snacks & More</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+    >
+
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/admin_mesas.css">
+
+    <script src="/js/dashboard.js" defer></script>
+    <script src="/js/admin_mesas.js" defer></script>
+</head>
+
+<body class="mesas-page">
+
+    <div class="app-layout">
+
+        <%- include('partials/admin_sidebar', {
+            usuario,
+            paginaActiva: 'mesas'
+        }) %>
+
+        <div class="workspace">
+
+            <!-- BARRA SUPERIOR -->
+            <header class="topbar">
+
+                <button
+                    type="button"
+                    id="menuToggle"
+                    class="menu-toggle"
+                    aria-label="Abrir menú"
+                    aria-controls="sidebar"
+                    aria-expanded="false"
+                >
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+
+                <div class="topbar-path">
+                    <span>Restaurante</span>
+                    <span class="path-divider">/</span>
+                    <strong>Gestión de mesas</strong>
+                </div>
+
+                <div class="topbar-right">
+                    <span class="topbar-dot"></span>
+                    <span>Administración</span>
+                </div>
+
+            </header>
+
+            <main class="content">
+                <div class="content-inner">
+
+                    <!-- ENCABEZADO -->
+                    <div class="page-heading">
+
+                        <div>
+                            <p class="eyebrow">RESTAURANTE</p>
+
+                            <h1>Gestión de mesas</h1>
+
+                            <p class="page-subtitle">
+                                Administra la capacidad y disponibilidad
+                                de tu restaurante.
+                            </p>
+                        </div>
+
+                        <div class="welcome-mark"
+                             aria-hidden="true">
+                            S<span>&</span>M
+                        </div>
+
+                    </div>
+
+                    <!-- MENSAJES DEL SERVIDOR -->
+                    <% if (mensaje || error) { %>
+
+                        <div
+                            class="mesa-alerta <%= error ? 'es-error' : 'es-correcto' %>"
+                            role="<%= error ? 'alert' : 'status' %>"
+                        >
+                            <span class="alerta-punto"></span>
+
+                            <span>
+                                <%= error || mensaje %>
+                            </span>
+
+                            <button
+                                type="button"
+                                class="cerrar-alerta"
+                                aria-label="Cerrar mensaje"
+                            >
+                                ×
+                            </button>
+                        </div>
+
+                    <% } %>
+
+                    <!-- RESUMEN -->
+                    <section
+                        class="mesas-resumen"
+                        aria-label="Capacidad del restaurante"
+                    >
+
+                        <article class="mesa-resumen-card capacidad">
+                            <span>Capacidad del local</span>
+
+                            <strong><%= limite %></strong>
+
+                            <small>
+                                <%= resumen.registradas %> mesas registradas
+                            </small>
+                        </article>
+
+                        <article class="mesa-resumen-card disponible">
+                            <span>Mesas habilitadas</span>
+
+                            <strong><%= resumen.habilitadas %></strong>
+
+                            <small>Disponibles para asignar</small>
+                        </article>
+
+                        <article class="mesa-resumen-card mantenimiento">
+                            <span>En mantenimiento</span>
+
+                            <strong><%= resumen.mantenimiento %></strong>
+
+                            <small>Temporalmente fuera de servicio</small>
+                        </article>
+
+                    </section>
+
+                    <!-- CONFIGURACIÓN Y ALTAS -->
+                    <section class="mesas-controles">
+
+                        <article class="control-panel">
+
+                            <div class="control-titulo">
+                                <h2>Agregar mesa</h2>
+
+                                <p>
+                                    Numeración permitida del 1 al <%= limite %>.
+                                </p>
+                            </div>
+
+                            <form
+                                action="/admin/mesas/add"
+                                method="POST"
+                                class="agregar-mesa-form"
+                                id="agregarMesaForm"
+                            >
+
+                                <label class="mesa-campo">
+
+                                    <span>Número de mesa</span>
+
+                                    <input
+                                        type="number"
+                                        name="numero"
+                                        id="numeroMesa"
+                                        min="1"
+                                        max="<%= limite %>"
+                                        step="1"
+                                        placeholder="Ej. 8"
+                                        required
+                                    >
+
+                                </label>
+
+                                <button
+                                    type="submit"
+                                    class="mesa-btn mesa-btn-primary"
+                                >
+                                    <span aria-hidden="true">+</span>
+                                    Agregar mesa
+                                </button>
+
+                            </form>
+
+                            <p class="control-nota">
+                                Puedes registrar
+                                <%= resumen.lugaresRestantes %>
+                                mesas adicionales.
+                            </p>
+
+                        </article>
+
+                        <article class="control-panel">
+
+                            <div class="control-titulo">
+                                <h2>Ampliación del local</h2>
+
+                                <p>
+                                    Modifica la capacidad máxima del restaurante.
+                                </p>
+                            </div>
+
+                            <form
+                                action="/admin/mesas/capacidad"
+                                method="POST"
+                                id="capacidadForm"
+                                class="agregar-mesa-form"
+                                data-capacidad="<%= limite %>"
+                            >
+
+                                <label class="mesa-campo">
+
+                                    <span>Nueva capacidad</span>
+
+                                    <input
+                                        type="number"
+                                        name="limite_mesas"
+                                        id="limiteMesas"
+                                        min="1"
+                                        max="<%= maximoMesas %>"
+                                        step="1"
+                                        value="<%= limite %>"
+                                        required
+                                    >
+
+                                </label>
+
+                                <button
+                                    type="submit"
+                                    class="mesa-btn mesa-btn-secondary"
+                                >
+                                    Actualizar
+                                </button>
+
+                            </form>
+
+                            <p class="control-nota">
+                                Cambiar el límite no agrega ni elimina
+                                mesas automáticamente.
+                            </p>
+
+                        </article>
+
+                    </section>
+
+                    <!-- INVENTARIO -->
+                    <section class="inventario-mesas">
+
+                        <header class="inventario-encabezado">
+
+                            <div>
+                                <h2>Mesas del restaurante</h2>
+
+                                <p>
+                                    <%= resumen.registradas %>
+                                    de <%= limite %> mesas registradas
+                                </p>
+                            </div>
+
+                            <div class="mesa-leyenda">
+
+                                <span>
+                                    <i class="leyenda-disponible"></i>
+                                    Habilitada
+                                </span>
+
+                                <span>
+                                    <i class="leyenda-mantenimiento"></i>
+                                    Mantenimiento
+                                </span>
+
+                            </div>
+
+                        </header>
+
+                        <% if (!mesas.length) { %>
+
+                            <div class="mesas-vacio">
+
+                                <svg
+                                    viewBox="0 0 100 70"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    aria-hidden="true"
+                                >
+                                    <rect x="24" y="19" width="52"
+                                          height="32" rx="8"/>
+                                    <rect x="37" y="3" width="26"
+                                          height="10" rx="3"/>
+                                    <rect x="37" y="57" width="26"
+                                          height="10" rx="3"/>
+                                    <rect x="7" y="25" width="11"
+                                          height="20" rx="3"/>
+                                    <rect x="82" y="25" width="11"
+                                          height="20" rx="3"/>
+                                </svg>
+
+                                <h3>Aún no hay mesas registradas</h3>
+
+                                <p>
+                                    Agrega una mesa para comenzar.
+                                </p>
+
+                            </div>
+
+                        <% } else { %>
+
+                            <div class="mesas-grid">
+
+                                <% mesas.forEach(mesa => { %>
+
+                                    <%
+                                        const activa =
+                                            Number(mesa.activa) === 1;
+
+                                        const estado = activa
+                                            ? 'disponible'
+                                            : 'mantenimiento';
+                                    %>
+
+                                    <article
+                                        class="mesa-card <%= estado %>"
+                                    >
+
+                                        <div class="mesa-card-top">
+
+                                            <span class="mesa-card-numero">
+                                                #<%= String(mesa.numero).padStart(2, '0') %>
+                                            </span>
+
+                                            <!-- ELIMINAR -->
+                                            <form
+                                                action="/admin/mesas/delete/<%= mesa.id %>"
+                                                method="POST"
+                                                class="eliminar-mesa-form"
+                                                data-numero="<%= mesa.numero %>"
+                                            >
+
+                                                <button
+                                                    type="submit"
+                                                    class="mesa-eliminar"
+                                                    title="Eliminar mesa"
+                                                    aria-label="Eliminar mesa <%= mesa.numero %>"
+                                                >
+                                                    <svg
+                                                        viewBox="0 0 24 24"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        stroke-width="1.6"
+                                                        stroke-linecap="round"
+                                                        stroke-linejoin="round"
+                                                        aria-hidden="true"
+                                                    >
+                                                        <path d="M4 7h16M9 7V4h6v3"/>
+                                                        <path d="M6 7l1 14h10l1-14"/>
+                                                        <path d="M10 11v6M14 11v6"/>
+                                                    </svg>
+                                                </button>
+
+                                            </form>
+
+                                        </div>
+
+                                        <!-- REPRESENTACIÓN VISUAL -->
+                                        <div class="mesa-ilustracion">
+
+                                            <svg
+                                                viewBox="0 0 100 70"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="1.5"
+                                                aria-hidden="true"
+                                            >
+                                                <rect
+                                                    class="mesa-superficie"
+                                                    x="24" y="19"
+                                                    width="52" height="32"
+                                                    rx="7"
+                                                />
+
+                                                <rect
+                                                    class="mesa-silla"
+                                                    x="37" y="3"
+                                                    width="26" height="10"
+                                                    rx="3"
+                                                />
+
+                                                <rect
+                                                    class="mesa-silla"
+                                                    x="37" y="57"
+                                                    width="26" height="10"
+                                                    rx="3"
+                                                />
+
+                                                <rect
+                                                    class="mesa-silla"
+                                                    x="7" y="25"
+                                                    width="11" height="20"
+                                                    rx="3"
+                                                />
+
+                                                <rect
+                                                    class="mesa-silla"
+                                                    x="82" y="25"
+                                                    width="11" height="20"
+                                                    rx="3"
+                                                />
+                                            </svg>
+
+                                        </div>
+
+                                        <h3>Mesa <%= mesa.numero %></h3>
+
+                                        <div class="mesa-estado">
+                                            <span></span>
+
+                                            <%= activa
+                                                ? 'Habilitada'
+                                                : 'En mantenimiento' %>
+                                        </div>
+
+                                        <!-- ESTADO DE LA MESA -->
+                                        <form
+                                            action="/admin/mesas/<%= mesa.id %>/estado"
+                                            method="POST"
+                                            class="mesa-estado-form"
+                                            data-numero="<%= mesa.numero %>"
+                                            data-estado="<%= activa ? '0' : '1' %>"
+                                        >
+
+                                            <input
+                                                type="hidden"
+                                                name="activa"
+                                                value="<%= activa ? '0' : '1' %>"
+                                            >
+
+                                            <button
+                                                type="submit"
+                                                class="mesa-cambiar"
+                                            >
+                                                <%= activa
+                                                    ? 'Poner en mantenimiento'
+                                                    : 'Reactivar mesa' %>
+                                            </button>
+
+                                        </form>
+
+                                    </article>
+
+                                <% }) %>
+
+                            </div>
+
+                        <% } %>
+
+                    </section>
+
+                </div>
+            </main>
+
+        </div>
+
+    </div>
+
+    <!-- CONFIRMACIÓN PERSONALIZADA -->
+    <dialog id="mesaDialog" class="mesa-dialog">
+
+        <div class="mesa-dialog-contenido">
+
+            <p class="eyebrow">GESTIÓN DE MESAS</p>
+
+            <h2 id="mesaDialogTitulo">
+                Confirmar operación
+            </h2>
+
+            <p id="mesaDialogTexto"></p>
+
+            <form method="dialog" class="mesa-dialog-acciones">
+
+                <button
+                    type="submit"
+                    value="cancelar"
+                    class="mesa-btn mesa-btn-secondary"
+                    autofocus
+                >
+                    Volver
+                </button>
+
+                <button
+                    type="submit"
+                    value="confirmar"
+                    id="mesaDialogConfirmar"
+                    class="mesa-btn mesa-btn-primary"
+                >
+                    Confirmar
+                </button>
+
+            </form>
+
+        </div>
+
+    </dialog>
+
+</body>
+</html>

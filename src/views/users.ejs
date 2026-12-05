@@ -1,0 +1,1025 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Personal | Snacks & More</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/caja_eventos.css">
+    <link rel="stylesheet" href="/css/eventos_operacion.css">
+    <link rel="stylesheet" href="/css/personal.css">
+
+    <script src="/js/dashboard.js" defer></script>
+    <script src="/js/personal.js" defer></script>
+</head>
+
+<body class="eventos-page operacion-page personal-page">
+
+<%
+    const roles = {
+        admin: 'Administrador',
+        cajero: 'Cajero',
+        cocina: 'Cocina',
+        repartidor: 'Repartidor'
+    };
+
+    const permisos = {
+        admin: 'Administración general del sistema.',
+        cajero: 'Ventas, reservaciones, rentas y caja.',
+        cocina: 'Preparación y gestión de comandas.',
+        repartidor: 'Entrega de pedidos preparados.'
+    };
+
+    const iniciales = u =>
+        (
+            String(u.nombre || '').charAt(0) +
+            String(u.apellido || '').charAt(0)
+        ).toUpperCase();
+
+    const activos = users.filter(
+        u => Number(u.activo) === 1
+    );
+
+    const esPerfil = u =>
+        Number(u.id) === Number(perfil.id);
+%>
+
+<div class="app-layout">
+
+    <%- include('partials/admin_sidebar', {
+        usuario,
+        paginaActiva: 'personal'
+    }) %>
+
+    <div class="workspace">
+
+        <header class="topbar">
+
+            <button type="button"
+                    id="menuToggle"
+                    class="menu-toggle"
+                    aria-label="Abrir menú"
+                    aria-controls="sidebar"
+                    aria-expanded="false">
+
+                <span></span><span></span><span></span>
+
+            </button>
+
+            <div class="topbar-path">
+                <span>Administración</span>
+                <span class="path-divider">/</span>
+                <strong>Personal</strong>
+            </div>
+
+            <div class="topbar-right">
+                <span class="topbar-dot"></span>
+                <span>Administración</span>
+            </div>
+
+        </header>
+
+        <main class="content">
+            <div class="content-inner">
+
+                <!-- ENCABEZADO -->
+
+                <div class="page-heading ev-heading">
+
+                    <div>
+                        <p class="eyebrow">ADMINISTRACIÓN</p>
+                        <h1>Personal</h1>
+
+                        <p class="page-subtitle">
+                            Gestiona perfiles, credenciales y permisos.
+                        </p>
+                    </div>
+
+                    <button type="button"
+                            id="nuevoEmpleado"
+                            class="ev-btn ev-primary">
+
+                        <span class="ev-plus">+</span>
+                        Nuevo empleado
+
+                    </button>
+
+                </div>
+
+                <% if (mensaje || error) { %>
+
+                    <div class="ev-alert <%= error ? 'ev-error' : '' %>"
+                         role="status">
+
+                        <span><%= error || mensaje %></span>
+
+                        <button type="button"
+                                data-cerrar-aviso
+                                aria-label="Cerrar">×</button>
+
+                    </div>
+
+                <% } %>
+
+                <!-- MI PERFIL -->
+
+                <section class="op-panel pe-perfil">
+
+                    <div class="pe-perfil-header">
+
+                        <div class="pe-avatar pe-avatar-grande admin">
+
+                            <%= iniciales(perfil) %>
+
+                        </div>
+
+                        <div class="pe-perfil-info">
+
+                            <p class="eyebrow">MI PERFIL</p>
+
+                            <h2>
+                                <%= perfil.nombre %>
+                                <%= perfil.apellido %>
+                            </h2>
+
+                            <p class="pe-usuario">
+
+                                @<%= perfil.username %>
+
+                            </p>
+
+                            <span class="pe-rol admin">
+                                Administrador
+                            </span>
+
+                        </div>
+
+                        <div class="pe-perfil-acciones">
+
+                            <button type="button"
+                                    class="ev-btn ev-secondary"
+                                    data-abrir-dialog="perfilDialog">
+
+                                Editar perfil
+
+                            </button>
+
+                            <button type="button"
+                                    class="ev-btn ev-primary"
+                                    data-abrir-dialog="passwordDialog">
+
+                                Cambiar contraseña
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <dl class="op-datos pe-perfil-datos">
+
+                        <div>
+                            <dt>Nombre</dt>
+                            <dd><%= perfil.nombre %></dd>
+                        </div>
+
+                        <div>
+                            <dt>Apellido</dt>
+                            <dd><%= perfil.apellido %></dd>
+                        </div>
+
+                        <div>
+                            <dt>Nombre de usuario</dt>
+                            <dd><%= perfil.username %></dd>
+                        </div>
+
+                        <div>
+                            <dt>Contraseña</dt>
+                            <dd>••••••••••</dd>
+                        </div>
+
+                        <div>
+                            <dt>Fecha de registro</dt>
+                            <dd><%= perfil.fecha_registro || 'Sin registro' %></dd>
+                        </div>
+
+                        <div>
+                            <dt>Estado de la cuenta</dt>
+
+                            <dd class="op-verde">
+                                Activa
+                            </dd>
+                        </div>
+
+                    </dl>
+
+                    <div class="pe-seguridad">
+
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.6"
+                             stroke-linecap="round"
+                             stroke-linejoin="round"
+                             aria-hidden="true">
+
+                            <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/>
+                            <path d="m9 12 2 2 4-4"/>
+
+                        </svg>
+
+                        <div>
+                            <strong>Cuenta administrativa protegida</strong>
+
+                            <p>
+                                Puedes modificar tus datos y credenciales,
+                                pero no desactivar tu propia cuenta
+                                ni retirar tus permisos administrativos.
+                            </p>
+                        </div>
+
+                    </div>
+
+                </section>
+
+                <!-- INDICADORES -->
+
+                <section class="pe-indicadores">
+
+                    <% [
+                        ['admin', 'Administradores'],
+                        ['cajero', 'Cajeros'],
+                        ['cocina', 'Cocina'],
+                        ['repartidor', 'Repartidores']
+                    ].forEach(([rol, titulo], i) => { %>
+
+                        <article class="pe-indicador">
+
+                            <div class="pe-indicador-header">
+                                <span><%= titulo %></span>
+                                <small>0<%= i + 1 %></small>
+                            </div>
+
+                            <strong>
+                                <%= activos.filter(
+                                    u => u.rol === rol
+                                ).length %>
+                            </strong>
+
+                            <p>Cuentas activas</p>
+
+                        </article>
+
+                    <% }) %>
+
+                </section>
+
+                <!-- PERSONAL REGISTRADO -->
+
+                <section class="op-panel">
+
+                    <div class="op-panel-header">
+
+                        <div>
+                            <p class="eyebrow">EQUIPO DE TRABAJO</p>
+                            <h2>Personal registrado</h2>
+
+                            <p class="op-muted">
+
+                                <%= activos.length %> cuentas activas ·
+                                <%= users.length - activos.length %> inactivas
+
+                            </p>
+                        </div>
+
+                        <span class="pe-contador">
+                            <span id="cantidadPersonal">
+                                <%= users.length %>
+                            </span>
+                            empleados
+                        </span>
+
+                    </div>
+
+                    <!-- FILTROS -->
+
+                    <div class="pe-filtros">
+
+                        <label class="ev-field">
+
+                            <span>Buscar empleado</span>
+
+                            <input type="search"
+                                   id="buscarPersonal"
+                                   placeholder="Nombre o usuario...">
+
+                        </label>
+
+                        <label class="ev-field">
+
+                            <span>Rol asignado</span>
+
+                            <select id="filtroRolPersonal">
+
+                                <option value="todos">Todos los roles</option>
+
+                                <% Object.entries(roles).forEach(([r, nombre]) => { %>
+
+                                    <option value="<%= r %>">
+                                        <%= nombre %>
+                                    </option>
+
+                                <% }) %>
+
+                            </select>
+
+                        </label>
+
+                        <label class="ev-field">
+
+                            <span>Estado</span>
+
+                            <select id="filtroEstadoPersonal">
+
+                                <option value="todos">Todos</option>
+                                <option value="1">Activos</option>
+                                <option value="0">Inactivos</option>
+
+                            </select>
+
+                        </label>
+
+                        <button type="button"
+                                id="limpiarPersonal"
+                                class="ev-btn ev-secondary">
+
+                            Limpiar
+
+                        </button>
+
+                    </div>
+
+                    <!-- TABLA -->
+
+                    <div class="op-tabla-scroll">
+
+                        <table class="op-tabla pe-tabla">
+
+                            <thead>
+
+                                <tr>
+                                    <th>Empleado</th>
+                                    <th>Rol</th>
+                                    <th>Estado</th>
+                                    <th>Registro</th>
+                                    <th>Acciones</th>
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                <% users.forEach(u => { %>
+
+                                    <tr data-empleado
+                                        data-busqueda="<%= [
+                                            u.nombre,
+                                            u.apellido,
+                                            u.username,
+                                            u.id
+                                        ].join(' ') %>"
+                                        data-rol="<%= u.rol %>"
+                                        data-activo="<%= u.activo %>">
+
+                                        <td>
+
+                                            <div class="pe-empleado">
+
+                                                <div class="pe-avatar <%= u.rol %>">
+
+                                                    <%= iniciales(u) %>
+
+                                                </div>
+
+                                                <div>
+
+                                                    <strong>
+
+                                                        <%= u.nombre %>
+                                                        <%= u.apellido %>
+
+                                                        <% if (esPerfil(u)) { %>
+
+                                                            <span class="pe-tu">Tú</span>
+
+                                                        <% } %>
+
+                                                    </strong>
+
+                                                    <small>
+                                                        @<%= u.username %>
+                                                    </small>
+
+                                                    <% if (Number(u.turno_abierto) === 1) { %>
+
+                                                        <small class="op-dorado">
+                                                            Turno de caja abierto
+                                                        </small>
+
+                                                    <% } %>
+
+                                                </div>
+
+                                            </div>
+
+                                        </td>
+
+                                        <td>
+
+                                            <span class="pe-rol <%= u.rol %>">
+                                                <%= roles[u.rol] %>
+                                            </span>
+
+                                        </td>
+
+                                        <td>
+
+                                            <span class="pe-estado <%= Number(u.activo) === 1 ? 'activo' : 'inactivo' %>">
+
+                                                <i></i>
+
+                                                <%= Number(u.activo) === 1
+                                                    ? 'Activo'
+                                                    : 'Inactivo' %>
+
+                                            </span>
+
+                                        </td>
+
+                                        <td>
+                                            <%= u.fecha_registro || '—' %>
+                                        </td>
+
+                                        <td>
+
+                                            <% if (esPerfil(u)) { %>
+
+                                                <button type="button"
+                                                        class="ev-btn ev-secondary pe-btn-tabla"
+                                                        data-abrir-dialog="perfilDialog">
+
+                                                    Mi perfil
+
+                                                </button>
+
+                                            <% } else { %>
+
+                                                <button type="button"
+                                                        class="ev-btn ev-secondary pe-btn-tabla"
+                                                        data-editar-empleado
+                                                        data-id="<%= u.id %>"
+                                                        data-nombre="<%= u.nombre %>"
+                                                        data-apellido="<%= u.apellido %>"
+                                                        data-username="<%= u.username %>"
+                                                        data-rol="<%= u.rol %>"
+                                                        data-activo="<%= u.activo %>"
+                                                        data-turno="<%= u.turno_abierto %>">
+
+                                                    Editar empleado
+
+                                                </button>
+
+                                            <% } %>
+
+                                        </td>
+
+                                    </tr>
+
+                                <% }) %>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <p class="op-nota"
+                       id="personalVacio"
+                       <%= users.length ? 'hidden' : '' %>>
+
+                        No hay empleados que coincidan con los filtros.
+
+                    </p>
+
+                </section>
+
+                <!-- PERMISOS DE LOS ROLES -->
+
+                <section class="op-panel">
+
+                    <p class="eyebrow">CONTROL DE ACCESO</p>
+                    <h2>Roles del sistema</h2>
+
+                    <div class="pe-permisos">
+
+                        <% Object.entries(roles).forEach(([r, titulo]) => { %>
+
+                            <article>
+
+                                <span class="pe-rol <%= r %>">
+                                    <%= titulo %>
+                                </span>
+
+                                <p><%= permisos[r] %></p>
+
+                            </article>
+
+                        <% }) %>
+
+                    </div>
+
+                </section>
+
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- ==========================================
+     EDITAR MI PERFIL
+     ========================================== -->
+
+<dialog id="perfilDialog"
+        class="ev-dialog pe-dialog"
+        aria-labelledby="tituloPerfil">
+
+    <header class="ev-dialog-header">
+
+        <div>
+            <p class="eyebrow">MI CUENTA</p>
+            <h2 id="tituloPerfil">Editar perfil</h2>
+            <p>Actualiza tus datos personales.</p>
+        </div>
+
+        <button type="button"
+                class="ev-close"
+                data-cerrar-dialog
+                aria-label="Cerrar">×</button>
+
+    </header>
+
+    <form action="/users/perfil"
+          method="POST"
+          data-personal-form
+          data-confirmar="¿Guardar los cambios de tu perfil?">
+
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+        <div class="ev-dialog-body">
+
+            <div class="op-form-grid">
+
+                <label class="ev-field">
+
+                    <span>Nombre</span>
+
+                    <input type="text"
+                           name="nombre"
+                           value="<%= perfil.nombre %>"
+                           maxlength="100"
+                           required>
+
+                </label>
+
+                <label class="ev-field">
+
+                    <span>Apellido</span>
+
+                    <input type="text"
+                           name="apellido"
+                           value="<%= perfil.apellido %>"
+                           maxlength="100"
+                           required>
+
+                </label>
+
+            </div>
+
+            <div class="op-form">
+
+                <label class="ev-field">
+
+                    <span>Nombre de usuario</span>
+
+                    <input type="text"
+                           name="username"
+                           value="<%= perfil.username %>"
+                           maxlength="50"
+                           pattern="\S+"
+                           autocomplete="username"
+                           required>
+
+                </label>
+
+                <label class="ev-field">
+
+                    <span>Contraseña actual</span>
+
+                    <input type="password"
+                           name="password_actual"
+                           maxlength="1024"
+                           autocomplete="current-password"
+                           required>
+
+                </label>
+
+                <p class="op-nota op-pendiente">
+                    Si cambias tu nombre de usuario,
+                    tendrás que iniciar sesión nuevamente.
+                </p>
+
+            </div>
+
+        </div>
+
+        <footer class="ev-dialog-footer">
+
+            <button type="button"
+                    class="ev-btn ev-secondary"
+                    data-cerrar-dialog>
+
+                Cancelar
+
+            </button>
+
+            <button type="submit"
+                    class="ev-btn ev-primary">
+
+                Guardar cambios
+
+            </button>
+
+        </footer>
+
+    </form>
+
+</dialog>
+
+<!-- ==========================================
+     CAMBIAR MI CONTRASEÑA
+     ========================================== -->
+
+<dialog id="passwordDialog"
+        class="ev-dialog pe-dialog"
+        aria-labelledby="tituloPassword">
+
+    <header class="ev-dialog-header">
+
+        <div>
+            <p class="eyebrow">SEGURIDAD</p>
+            <h2 id="tituloPassword">Cambiar contraseña</h2>
+            <p>Actualiza tus credenciales de acceso.</p>
+        </div>
+
+        <button type="button"
+                class="ev-close"
+                data-cerrar-dialog
+                aria-label="Cerrar">×</button>
+
+    </header>
+
+    <form action="/users/perfil/password"
+          method="POST"
+          data-personal-form
+          data-confirmar="¿Cambiar tu contraseña? Se cerrarán tus sesiones anteriores.">
+
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+        <div class="ev-dialog-body">
+
+            <div class="op-form">
+
+                <label class="ev-field">
+
+                    <span>Contraseña actual</span>
+
+                    <input type="password"
+                           name="password_actual"
+                           autocomplete="current-password"
+                           maxlength="1024"
+                           required>
+
+                </label>
+
+                <label class="ev-field">
+
+                    <span>Nueva contraseña</span>
+
+                    <input type="password"
+                           name="password"
+                           autocomplete="new-password"
+                           minlength="10"
+                           maxlength="72"
+                           required>
+
+                </label>
+
+                <label class="ev-field">
+
+                    <span>Confirmar nueva contraseña</span>
+
+                    <input type="password"
+                           name="confirmar_password"
+                           autocomplete="new-password"
+                           minlength="10"
+                           maxlength="72"
+                           required>
+
+                </label>
+
+                <p class="op-nota">
+                    Utiliza al menos 10 caracteres.
+                    Después del cambio tendrás que iniciar sesión nuevamente.
+                </p>
+
+            </div>
+
+        </div>
+
+        <footer class="ev-dialog-footer">
+
+            <button type="button"
+                    class="ev-btn ev-secondary"
+                    data-cerrar-dialog>
+
+                Cancelar
+
+            </button>
+
+            <button type="submit"
+                    class="ev-btn ev-primary">
+
+                Cambiar contraseña
+
+            </button>
+
+        </footer>
+
+    </form>
+
+</dialog>
+
+<!-- ==========================================
+     CREAR Y EDITAR EMPLEADO
+     ========================================== -->
+
+<dialog id="empleadoDialog"
+        class="ev-dialog pe-dialog"
+        aria-labelledby="tituloEmpleado">
+
+    <header class="ev-dialog-header">
+
+        <div>
+            <p class="eyebrow">GESTIÓN DE PERSONAL</p>
+            <h2 id="tituloEmpleado">Nuevo empleado</h2>
+            <p id="subtituloEmpleado">
+                Registra sus datos y permisos.
+            </p>
+        </div>
+
+        <button type="button"
+                class="ev-close"
+                data-cerrar-dialog
+                aria-label="Cerrar">×</button>
+
+    </header>
+
+    <form action="/users/nuevo"
+          method="POST"
+          id="formEmpleado"
+          data-personal-form
+          data-confirmar="¿Confirmas el registro del empleado?">
+
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+        <div class="ev-dialog-body">
+
+            <section class="ev-form-section">
+
+                <h3>01. Datos personales</h3>
+
+                <div class="ev-form-grid">
+
+                    <label class="ev-field">
+
+                        <span>Nombre</span>
+
+                        <input type="text"
+                               name="nombre"
+                               id="empleadoNombre"
+                               maxlength="100"
+                               required>
+
+                    </label>
+
+                    <label class="ev-field">
+
+                        <span>Apellido</span>
+
+                        <input type="text"
+                               name="apellido"
+                               id="empleadoApellido"
+                               maxlength="100"
+                               required>
+
+                    </label>
+
+                    <label class="ev-field ev-full">
+
+                        <span>Nombre de usuario o correo</span>
+
+                        <input type="text"
+                               name="username"
+                               id="empleadoUsername"
+                               maxlength="50"
+                               pattern="\S+"
+                               autocomplete="off"
+                               required>
+
+                    </label>
+
+                </div>
+
+            </section>
+
+            <section class="ev-form-section">
+
+                <h3>02. Rol y permisos</h3>
+
+                <div class="pe-roles-opciones">
+
+                    <% Object.entries(roles).forEach(([r, titulo]) => { %>
+
+                        <label class="pe-rol-opcion">
+
+                            <input type="radio"
+                                   name="rol"
+                                   value="<%= r %>"
+                                   required>
+
+                            <div>
+
+                                <strong><%= titulo %></strong>
+                                <p><%= permisos[r] %></p>
+
+                            </div>
+
+                        </label>
+
+                    <% }) %>
+
+                </div>
+
+                <div id="bloqueEstadoEmpleado" hidden>
+
+                    <label class="ev-field">
+
+                        <span>Estado de la cuenta</span>
+
+                        <select name="activo"
+                                id="empleadoActivo"
+                                disabled>
+
+                            <option value="1">Activo</option>
+                            <option value="0">Inactivo</option>
+
+                        </select>
+
+                    </label>
+
+                    <p class="op-nota">
+                        Una cuenta inactiva no podrá iniciar sesión.
+                        Sus registros históricos se conservarán.
+                    </p>
+
+                </div>
+
+                <p id="avisoTurnoEmpleado"
+                   class="op-nota op-pendiente"
+                   hidden>
+
+                    Este empleado tiene un turno abierto.
+                    Debe cerrarlo antes de desactivar su cuenta
+                    o perder los permisos de caja.
+
+                </p>
+
+            </section>
+
+            <section class="ev-form-section">
+
+                <h3>03. Credenciales de acceso</h3>
+
+                <div class="op-form">
+
+                    <label class="ev-field">
+
+                        <span id="etiquetaPasswordEmpleado">
+                            Contraseña inicial
+                        </span>
+
+                        <input type="password"
+                               name="password"
+                               id="empleadoPassword"
+                               autocomplete="new-password"
+                               minlength="10"
+                               maxlength="72"
+                               required>
+
+                    </label>
+
+                    <label class="ev-field">
+
+                        <span>Confirmar contraseña</span>
+
+                        <input type="password"
+                               name="confirmar_password"
+                               id="empleadoConfirmarPassword"
+                               autocomplete="new-password"
+                               minlength="10"
+                               maxlength="72"
+                               required>
+
+                    </label>
+
+                    <label class="ev-check">
+
+                        <input type="checkbox"
+                               data-ver-password>
+
+                        Mostrar nueva contraseña
+
+                    </label>
+
+                    <p class="op-muted" id="notaPasswordEmpleado">
+                        La contraseña debe contener al menos 10 caracteres.
+                    </p>
+
+                </div>
+
+            </section>
+
+            <section class="ev-form-section">
+
+                <h3>04. Autorización administrativa</h3>
+
+                <label class="ev-field">
+
+                    <span>Tu contraseña de administrador</span>
+
+                    <input type="password"
+                           name="password_actual"
+                           autocomplete="current-password"
+                           maxlength="1024"
+                           required>
+
+                </label>
+
+                <p class="op-muted">
+                    Confirma tu identidad para autorizar esta operación.
+                </p>
+
+            </section>
+
+        </div>
+
+        <footer class="ev-dialog-footer">
+
+            <button type="button"
+                    class="ev-btn ev-secondary"
+                    data-cerrar-dialog>
+
+                Cancelar
+
+            </button>
+
+            <button type="submit"
+                    id="guardarEmpleado"
+                    class="ev-btn ev-primary">
+
+                Registrar empleado
+
+            </button>
+
+        </footer>
+
+    </form>
+
+</dialog>
+
+</body>
+</html>

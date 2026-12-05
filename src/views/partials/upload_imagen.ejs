@@ -1,0 +1,122 @@
+
+<dialog id="imagenDialog"
+        class="imagen-dialog"
+        aria-labelledby="imagenTitulo">
+
+    <header class="imagen-header">
+
+        <div>
+            <p class="eyebrow">CATÁLOGO</p>
+
+            <h2 id="imagenTitulo">Administrar imagen</h2>
+
+            <p id="imagenNombre"></p>
+        </div>
+
+        <button type="button"
+                class="imagen-close"
+                data-cerrar-imagen
+                aria-label="Cerrar">
+            ×
+        </button>
+
+    </header>
+
+    <form id="imagenForm" enctype="multipart/form-data">
+
+        <div class="imagen-body">
+
+            <div class="imagen-preview">
+
+                <div id="imagenPlaceholder">
+
+                    <svg viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.4"
+                         aria-hidden="true">
+                        <rect x="3" y="3"
+                              width="18" height="18" rx="3"/>
+                        <circle cx="8" cy="8" r="2"/>
+                        <path d="m3 17 5-5 4 4 4-6 5 7"/>
+                    </svg>
+
+                    <span>Sin imagen asignada</span>
+
+                </div>
+
+                <img id="imagenVistaPrevia"
+                     alt="Vista previa de la fotografía"
+                     hidden>
+
+            </div>
+
+            <label class="imagen-drop" id="imagenDrop">
+
+                <input type="file"
+                       id="imagenArchivo"
+                       name="imagen"
+                       accept="image/jpeg,image/png,image/webp">
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.6"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <path d="M12 16V3M7 8l5-5 5 5"/>
+                    <path d="M4 15v5h16v-5"/>
+                </svg>
+
+                <strong>Selecciona o arrastra una imagen</strong>
+
+                <small>JPG, PNG o WEBP · Máximo 5 MB</small>
+
+                <span id="imagenArchivoNombre"></span>
+
+            </label>
+
+            <p class="imagen-nota">
+                La fotografía se optimizará automáticamente
+                para mejorar la velocidad del sistema.
+            </p>
+
+            <div id="imagenMensaje"
+                 class="imagen-mensaje"
+                 role="status"
+                 aria-live="polite"
+                 hidden></div>
+
+        </div>
+
+        <footer class="imagen-footer">
+
+            <button type="button"
+                    id="imagenEliminar"
+                    class="imagen-btn imagen-danger">
+                Quitar imagen
+            </button>
+
+            <div class="imagen-footer-actions">
+
+                <button type="button"
+                        class="imagen-btn imagen-secondary"
+                        data-cerrar-imagen>
+                    Cerrar
+                </button>
+
+                <button type="submit"
+                        id="imagenGuardar"
+                        class="imagen-btn imagen-primary"
+                        disabled>
+                    Guardar imagen
+                </button>
+
+            </div>
+
+        </footer>
+
+    </form>
+
+</dialog>

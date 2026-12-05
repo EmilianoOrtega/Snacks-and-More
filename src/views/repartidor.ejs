@@ -1,0 +1,420 @@
+
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <meta name="theme-color" content="#202826">
+
+    <title>Repartidor | Snacks & More</title>
+
+    <link rel="preconnect"
+          href="https://fonts.googleapis.com">
+
+    <link rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/cocina.css">
+
+    <link rel="stylesheet" href="/css/repartidor.css">
+
+    <script src="/js/repartidor.js" defer></script>
+
+</head>
+
+<body class="repartidor-page">
+
+    <!-- ENCABEZADO -->
+
+    <header class="encabezado">
+
+        <a href="/" class="marca">
+
+            <div class="marca-icono">
+
+                <img src="/img/logo.jpg"
+                     alt="Snacks & More">
+
+            </div>
+
+            <div>
+
+                <h1>Snacks & More</h1>
+
+                <p>ESTACIÓN DE ENTREGAS</p>
+
+            </div>
+
+        </a>
+
+        <div class="encabezado-derecha">
+
+            <div class="usuario">
+
+                <span class="usuario-avatar">
+
+                    <%= String(usuario.nombre || 'R')
+                        .charAt(0).toUpperCase() %>
+
+                </span>
+
+                <div>
+
+                    <strong>
+
+                        <%= usuario.nombre %>
+                        <%= usuario.apellido %>
+
+                    </strong>
+
+                    <small>Personal de entregas</small>
+
+                </div>
+
+            </div>
+
+            <a href="/" class="btn-regresar">
+                Panel ↗
+            </a>
+
+            <a href="/logout" class="btn-regresar">
+                Cerrar sesión
+            </a>
+
+        </div>
+
+    </header>
+
+    <main class="contenedor-cocina">
+
+        <!-- BIENVENIDA -->
+
+        <div class="bienvenida">
+
+            <div>
+
+                <p class="eyebrow">
+                    RESTAURANTE / ENTREGA DE PEDIDOS
+                </p>
+
+                <h2>Pedidos para entregar</h2>
+
+                <p>
+
+                    Verifica los productos, identifica al cliente
+                    y confirma la entrega de su orden.
+
+                </p>
+
+            </div>
+
+            <button type="button"
+                    id="actualizarEntregas"
+                    class="btn-actualizar">
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+
+                    <path d="M20 7v5h-5M4 17v-5h5"/>
+                    <path d="M6 7a7 7 0 0 1 11-1l3 6M4 12l3 6a7 7 0 0 0 11-1"/>
+
+                </svg>
+
+                Actualizar
+
+            </button>
+
+        </div>
+
+        <!-- INDICADORES -->
+
+        <section class="indicadores resumen-entregas">
+
+            <article class="indicador indicador-listo">
+
+                <div class="indicador-superior">
+
+                    <span>Órdenes por entregar</span>
+
+                    <small>01</small>
+
+                </div>
+
+                <strong id="cantidadEntregas">—</strong>
+
+                <p>Pedidos completamente preparados</p>
+
+            </article>
+
+            <article class="indicador indicador-pendiente">
+
+                <div class="indicador-superior">
+
+                    <span>Comer aquí</span>
+
+                    <small>02</small>
+
+                </div>
+
+                <strong id="cantidadComerAqui">—</strong>
+
+                <p>Pedidos para servicio en mesa</p>
+
+            </article>
+
+            <article class="indicador indicador-preparando">
+
+                <div class="indicador-superior">
+
+                    <span>Para llevar</span>
+
+                    <small>03</small>
+
+                </div>
+
+                <strong id="cantidadParaLlevar">—</strong>
+
+                <p>Pedidos para entregar al cliente</p>
+
+            </article>
+
+        </section>
+
+        <!-- FILTROS -->
+
+        <section class="entregas-filtros">
+
+            <div class="entregas-busqueda">
+
+                <label for="buscarEntrega">
+                    Buscar pedido
+                </label>
+
+                <input type="search"
+                       id="buscarEntrega"
+                       placeholder="Cliente, mesa o número de orden..."
+                       autocomplete="off">
+
+            </div>
+
+            <div class="filtro-servicio"
+                 role="group"
+                 aria-label="Filtrar tipo de servicio">
+
+                <button type="button"
+                        class="filtro-btn activo"
+                        data-servicio="todos"
+                        aria-pressed="true">
+
+                    Todos
+
+                </button>
+
+                <button type="button"
+                        class="filtro-btn"
+                        data-servicio="comer_aqui"
+                        aria-pressed="false">
+
+                    Comer aquí
+
+                </button>
+
+                <button type="button"
+                        class="filtro-btn"
+                        data-servicio="para_llevar"
+                        aria-pressed="false">
+
+                    Para llevar
+
+                </button>
+
+            </div>
+
+        </section>
+
+        <!-- ESTADO DE CONEXIÓN -->
+
+        <div class="barra-estado">
+
+            <span id="estadoConexion"
+                  data-estado="cargando"
+                  role="status">
+
+                Consultando pedidos...
+
+            </span>
+
+            <span>
+
+                Actualización automática cada 5 segundos
+
+            </span>
+
+        </div>
+
+        <p id="mensajeEntrega"
+           class="entregas-mensaje"
+           role="alert"
+           hidden>
+        </p>
+
+        <!-- LISTA DE PEDIDOS -->
+
+        <div class="entregas-listado-titulo">
+
+            <div>
+
+                <p class="eyebrow">ORDEN DE PRIORIDAD</p>
+
+                <h3>Entregas pendientes</h3>
+
+            </div>
+
+            <span id="cantidadVisible">—</span>
+
+        </div>
+
+        <section id="listaEntregas"
+                 class="lista-entregas">
+
+            <div class="sin-entregas">
+
+                <h3>Consultando órdenes...</h3>
+
+                <p>
+                    Obteniendo los pedidos preparados.
+                </p>
+
+            </div>
+
+        </section>
+
+        <footer class="nota-cocina">
+
+            <strong>Recuerda:</strong>
+
+            Una orden aparece aquí únicamente cuando
+            todos sus productos no cancelados están listos.
+
+            Confirma la entrega después de entregar
+            físicamente el pedido al cliente.
+
+        </footer>
+
+    </main>
+
+    <!-- ==========================================
+         CONFIRMAR ENTREGA
+         ========================================== -->
+
+    <dialog id="confirmarEntregaDialog"
+            class="entrega-dialog"
+            aria-labelledby="tituloConfirmarEntrega">
+
+        <header class="entrega-dialog-header">
+
+            <div>
+
+                <p class="eyebrow">FINALIZAR PEDIDO</p>
+
+                <h2 id="tituloConfirmarEntrega">
+
+                    Confirmar entrega
+
+                </h2>
+
+            </div>
+
+            <button type="button"
+                    id="cerrarEntregaDialog"
+                    class="entrega-dialog-cerrar"
+                    aria-label="Cerrar">
+
+                ×
+
+            </button>
+
+        </header>
+
+        <div class="entrega-dialog-body">
+
+            <div class="entrega-confirmacion">
+
+                <span id="confirmarFolio"></span>
+
+                <h3 id="confirmarUbicacion"></h3>
+
+                <p id="confirmarCliente"></p>
+
+                <small id="confirmarCantidad"></small>
+
+            </div>
+
+            <p class="entrega-dialog-nota">
+
+                Al confirmar, todos los productos de esta
+                orden quedarán registrados como entregados.
+
+            </p>
+
+            <form method="dialog"
+                  id="formConfirmarEntrega">
+
+                <label class="entrega-check">
+
+                    <input type="checkbox"
+                           id="entregaVerificada"
+                           required>
+
+                    <span>
+
+                        Confirmo que entregué todos los productos
+                        al cliente correspondiente.
+
+                    </span>
+
+                </label>
+
+                <div class="entrega-dialog-acciones">
+
+                    <button type="button"
+                            class="btn-actualizar"
+                            id="cancelarEntrega">
+
+                        Regresar
+
+                    </button>
+
+                    <button type="submit"
+                            id="confirmarEntrega"
+                            class="btn-entregar"
+                            value="confirmar">
+
+                        Confirmar entrega
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </dialog>
+
+</body>
+</html>

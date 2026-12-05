@@ -1,0 +1,462 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Asignaciones a salones | Snacks & More</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/caja_eventos.css">
+    <link rel="stylesheet" href="/css/eventos_operacion.css">
+
+    <script src="/js/dashboard.js" defer></script>
+    <script src="/js/eventos_operacion.js" defer></script>
+</head>
+
+<body class="eventos-page operacion-page">
+
+<%
+    const estados = {
+        pendiente: 'Pendiente',
+        confirmada: 'Confirmada',
+        en_curso: 'En curso',
+        finalizada: 'Finalizada',
+        cancelada: 'Cancelada'
+    };
+
+    const imagenValida = ruta =>
+        typeof ruta === 'string' &&
+        ruta.startsWith('/img/') &&
+        !ruta.includes('..') &&
+        !ruta.includes('\\');
+
+    const idsAsignados = new Set(
+        asignados.map(b => Number(b.id))
+    );
+
+    const puedeAsignar =
+        evento && ['pendiente', 'confirmada'].includes(evento.estado);
+
+    const puedeLiberar =
+        evento &&
+        ['finalizada', 'cancelada'].includes(evento.estado) &&
+        asignados.length > 0;
+%>
+
+<div class="app-layout">
+
+    <%- include('partials/admin_sidebar', {
+        usuario,
+        paginaActiva: 'asignaciones'
+    }) %>
+
+    <div class="workspace">
+
+        <header class="topbar">
+
+            <button type="button"
+                    id="menuToggle"
+                    class="menu-toggle"
+                    aria-label="Abrir menú"
+                    aria-controls="sidebar"
+                    aria-expanded="false">
+                <span></span><span></span><span></span>
+            </button>
+
+            <div class="topbar-path">
+                <span>Eventos y brincolines</span>
+                <span class="path-divider">/</span>
+                <strong>Asignaciones</strong>
+            </div>
+
+            <div class="topbar-right">
+                <span class="topbar-dot"></span>
+                <span>Administración</span>
+            </div>
+
+        </header>
+
+        <main class="content">
+            <div class="content-inner">
+
+                <div class="page-heading ev-heading">
+                    <div>
+                        <p class="eyebrow">INVENTARIO Y EVENTOS</p>
+                        <h1>Asignaciones a salones</h1>
+                        <p class="page-subtitle">
+                            Gestiona sustituciones y devoluciones físicas.
+                        </p>
+                    </div>
+
+                    <a href="/caja/eventos"
+                       class="ev-btn ev-secondary">
+                        ← Reservaciones
+                    </a>
+                </div>
+
+                <% if (mensaje || error) { %>
+
+                    <div class="ev-alert <%= error ? 'ev-error' : '' %>"
+                         role="status">
+                        <span><%= error || mensaje %></span>
+                        <button type="button"
+                                data-cerrar-aviso
+                                aria-label="Cerrar">×</button>
+                    </div>
+
+                <% } %>
+
+                <div class="op-asignaciones-layout">
+
+                    <!-- LISTADO DE EVENTOS -->
+                    <section class="op-panel">
+
+                        <div class="op-panel-header">
+                            <div>
+                                <p class="eyebrow">RESERVACIONES</p>
+                                <h2>Selecciona un evento</h2>
+                            </div>
+                        </div>
+
+                        <div class="op-form">
+
+                            <input type="search"
+                                   id="buscarAsignacion"
+                                   class="op-input"
+                                   placeholder="Buscar cliente, salón o folio..."
+                                   aria-label="Buscar evento">
+
+                            <select id="estadoAsignacion"
+                                    class="op-input"
+                                    aria-label="Filtrar estado">
+                                <option value="todos">Todos los estados</option>
+
+                                <% Object.entries(estados).forEach(([clave, texto]) => { %>
+                                    <option value="<%= clave %>">
+                                        <%= texto %>
+                                    </option>
+                                <% }) %>
+                            </select>
+
+                        </div>
+
+                        <div class="op-eventos-lista">
+
+                            <% eventos.forEach(e => { %>
+
+                                <a href="/admin/brincolines/asignaciones?evento=<%= e.id %>"
+                                   class="op-evento-item <%= Number(evento?.id) === Number(e.id) ? 'seleccionado' : '' %>"
+                                   data-evento-item
+                                   data-busqueda="<%= e.id + ' ' + e.cliente_nombre + ' ' + e.salon_nombre %>"
+                                   data-estado="<%= e.estado %>">
+
+                                    <div class="op-panel-header">
+                                        <small class="ev-referencia">
+                                            EVENTO #<%= e.id %>
+                                        </small>
+
+                                        <span class="ev-estado <%= e.estado %>">
+                                            <i></i><%= estados[e.estado] %>
+                                        </span>
+                                    </div>
+
+                                    <strong><%= e.cliente_nombre %></strong>
+
+                                    <p>
+                                        <%= e.salon_nombre %>
+                                    </p>
+
+                                    <p><%= e.inicio_texto %></p>
+
+                                    <div class="op-asignados">
+                                        <span>Unidades asignadas actualmente</span>
+                                        <strong><%= e.asignados %> / <%= e.requeridos %></strong>
+                                    </div>
+
+                                </a>
+
+                            <% }) %>
+
+                        </div>
+
+                        <p id="asignacionesVacio"
+                           class="op-nota"
+                           <%= eventos.length ? 'hidden' : '' %>>
+                            No hay eventos para mostrar.
+                        </p>
+
+                    </section>
+
+                    <!-- DETALLE -->
+                    <section class="op-panel">
+
+                        <% if (!evento) { %>
+
+                            <div class="op-placeholder">
+                                <svg viewBox="0 0 64 64" fill="none"
+                                     stroke="currentColor" stroke-width="1.5"
+                                     aria-hidden="true">
+                                    <rect x="12" y="9" width="40" height="46" rx="5"/>
+                                    <path d="M23 9V5h18v4M21 25h22M21 35h22M21 45h14"/>
+                                </svg>
+                                <h2>Selecciona una reservación</h2>
+                                <p>Consulta las unidades físicas del evento.</p>
+                            </div>
+
+                        <% } else { %>
+
+                            <div class="op-panel-header">
+                                <div>
+                                    <p class="eyebrow">EVENTO #<%= evento.id %></p>
+                                    <h2><%= evento.cliente_nombre %></h2>
+                                    <p class="op-muted"><%= evento.inicio_texto %></p>
+                                </div>
+
+                                <span class="ev-estado <%= evento.estado %>">
+                                    <i></i><%= estados[evento.estado] %>
+                                </span>
+                            </div>
+
+                            <dl class="op-datos">
+
+                                <div>
+                                    <dt>Salón</dt>
+                                    <dd><%= evento.salon_nombre %></dd>
+                                </div>
+
+                                <div>
+                                    <dt>Unidades contratadas</dt>
+                                    <dd><%= evento.requeridos %></dd>
+                                </div>
+
+                            </dl>
+
+                            <!-- UNIDADES ASIGNADAS -->
+                            <h3 class="op-subtitulo">Brincolines asignados</h3>
+
+                            <% if (!asignados.length) { %>
+
+                                <p class="op-nota">
+                                    No hay unidades actualmente asignadas
+                                    o pendientes de liberación.
+                                </p>
+
+                            <% } else { %>
+
+                                <div class="op-unidades-grid">
+
+                                    <% asignados.forEach(b => { %>
+
+                                        <article class="op-unidad">
+
+                                            <div class="ev-foto-marco">
+                                                <span>Sin fotografía</span>
+
+                                                <% if (imagenValida(b.imagen)) { %>
+                                                    <img src="<%= b.imagen %>"
+                                                         alt="<%= b.nombre %>">
+                                                <% } %>
+                                            </div>
+
+                                            <div class="op-unidad-info">
+                                                <small><%= b.codigo %></small>
+                                                <strong><%= b.nombre %></strong>
+                                                <span>
+                                                    <%= String(b.estado).replaceAll('_', ' ') %>
+                                                </span>
+                                            </div>
+
+                                        </article>
+
+                                    <% }) %>
+
+                                </div>
+
+                            <% } %>
+
+                            <!-- SUSTITUCIÓN -->
+                            <% if (puedeAsignar) { %>
+
+                                <h3 class="op-subtitulo">
+                                    Administrar asignación
+                                </h3>
+
+                                <p class="op-muted">
+                                    Puedes sustituir las unidades antes de abrir
+                                    el evento. Debes conservar los
+                                    <%= evento.requeridos %> brincolines contratados.
+                                </p>
+
+                                <form id="formAsignacion"
+                                      class="op-form"
+                                      data-maximo="<%= evento.requeridos %>"
+                                      action="/admin/brincolines/asignaciones/<%= evento.id %>"
+                                      method="POST">
+
+                                    <div class="op-unidades-grid">
+
+                                        <% candidatos.forEach(b => { %>
+
+                                            <%
+                                                const habilitado =
+                                                    b.disponible === true ||
+                                                    Number(b.disponible) === 1;
+
+                                                const seleccionado =
+                                                    habilitado && idsAsignados.has(Number(b.id));
+                                            %>
+
+                                            <label class="op-unidad op-unidad-seleccion">
+
+                                                <input type="checkbox"
+                                                       name="brincolines_ids"
+                                                       value="<%= b.id %>"
+                                                       class="unidad-check"
+                                                       data-disponible="<%= habilitado ? '1' : '0' %>"
+                                                       <%= seleccionado ? 'checked' : '' %>
+                                                       <%= habilitado ? '' : 'disabled' %>>
+
+                                                <div class="ev-foto-marco">
+                                                    <span>Sin fotografía</span>
+
+                                                    <% if (imagenValida(b.imagen)) { %>
+                                                        <img src="<%= b.imagen %>"
+                                                             alt="<%= b.nombre %>">
+                                                    <% } %>
+                                                </div>
+
+                                                <div class="op-unidad-info">
+                                                    <small><%= b.codigo %></small>
+                                                    <strong><%= b.nombre %></strong>
+                                                    <span>
+                                                        <%= b.largo_m %> × <%= b.ancho_m %> m
+                                                    </span>
+
+                                                    <span class="<%= habilitado ? 'op-verde' : 'op-rojo' %>">
+                                                        <%= habilitado ? 'Disponible' : 'Comprometido' %>
+                                                    </span>
+                                                </div>
+
+                                            </label>
+
+                                        <% }) %>
+
+                                    </div>
+
+                                    <% if (!candidatos.length) { %>
+                                        <p class="op-nota">
+                                            No hay unidades operativas en el inventario.
+                                        </p>
+                                    <% } %>
+
+                                    <div class="op-importe">
+                                        <span>Seleccionados</span>
+                                        <strong>
+                                            <span id="cantidadSeleccionada">0</span>
+                                            / <%= evento.requeridos %>
+                                        </strong>
+                                    </div>
+
+                                    <button type="submit"
+                                            id="guardarAsignacion"
+                                            class="ev-btn ev-primary">
+                                        Guardar asignación
+                                    </button>
+
+                                </form>
+
+                            <% } %>
+
+                            <!-- DEVOLUCIÓN FÍSICA -->
+                            <% if (puedeLiberar) { %>
+
+                                <h3 class="op-subtitulo">
+                                    Recibir y liberar unidades
+                                </h3>
+
+                                <p class="op-nota op-pendiente">
+                                    Marca los brincolines dañados. Esas unidades
+                                    pasarán a mantenimiento y las demás
+                                    recuperarán su disponibilidad, si no tienen
+                                    otros compromisos.
+                                </p>
+
+                                <form class="op-form"
+                                      action="/admin/brincolines/asignaciones/<%= evento.id %>/liberar"
+                                      method="POST"
+                                      data-confirmar="¿Confirmas que recibiste y revisaste físicamente las unidades?">
+
+                                    <% asignados.forEach(b => { %>
+
+                                        <label class="op-check">
+                                            <input type="checkbox"
+                                                   name="mantenimiento_ids"
+                                                   value="<%= b.id %>">
+
+                                            <span>
+                                                <strong><%= b.codigo %></strong>
+                                                — <%= b.nombre %> tiene daños.
+                                            </span>
+                                        </label>
+
+                                    <% }) %>
+
+                                    <label class="ev-check">
+                                        <input type="checkbox"
+                                               name="devolucion_verificada"
+                                               value="1"
+                                               required>
+
+                                        Confirmo que las unidades fueron
+                                        recibidas y revisadas.
+                                    </label>
+
+                                    <button type="submit"
+                                            class="ev-btn ev-primary">
+                                        Confirmar devolución y liberar
+                                    </button>
+
+                                </form>
+
+                            <% } %>
+
+                            <% if (evento.estado === 'en_curso') { %>
+
+                                <p class="op-nota">
+                                    El evento está en curso. Las unidades
+                                    permanecerán bloqueadas hasta finalizarlo
+                                    y registrar su devolución.
+                                </p>
+
+                            <% } %>
+
+                            <% if (['finalizada', 'cancelada'].includes(evento.estado) && !asignados.length) { %>
+
+                                <p class="op-nota op-correcto">
+                                    No quedan unidades pendientes de liberar.
+                                </p>
+
+                            <% } %>
+
+                            <div class="op-actions op-separacion">
+                                <a href="/eventos/<%= evento.id %>/control"
+                                   class="ev-btn ev-secondary">
+                                    Control del evento ↗
+                                </a>
+                            </div>
+
+                        <% } %>
+
+                    </section>
+
+                </div>
+
+            </div>
+        </main>
+    </div>
+</div>
+
+</body>
+</html>

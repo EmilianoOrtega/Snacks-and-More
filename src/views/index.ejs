@@ -1,0 +1,555 @@
+
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <meta name="theme-color"
+          content="#202826">
+
+    <title>Panel principal | Snacks & More</title>
+
+    <link rel="preconnect"
+          href="https://fonts.googleapis.com">
+
+    <link rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+    >
+
+    <link rel="stylesheet"
+          href="/css/dashboard.css">
+
+    <script src="/js/dashboard.js" defer></script>
+</head>
+
+<body>
+
+<% if (usuario.rol === 'admin') { %>
+
+    <!-- ======================================
+         PANEL DEL ADMINISTRADOR
+         ====================================== -->
+
+    <div class="app-layout" id="adminDashboard">
+
+        <!-- MENÚ LATERAL COMPARTIDO -->
+
+        <%- include('partials/admin_sidebar', {
+            usuario,
+            paginaActiva: 'inicio'
+        }) %>
+
+        <!-- ======================================
+             CONTENIDO
+             ====================================== -->
+
+        <div class="workspace">
+
+            <header class="topbar">
+
+                <button
+                    type="button"
+                    id="menuToggle"
+                    class="menu-toggle"
+                    aria-label="Abrir menú"
+                    aria-controls="sidebar"
+                    aria-expanded="false"
+                >
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+
+                <div class="topbar-path">
+
+                    <span>Snacks & More</span>
+                    <span class="path-divider">/</span>
+                    <strong>Resumen general</strong>
+
+                </div>
+
+                <div class="topbar-right">
+
+                    <span class="topbar-dot"></span>
+                    <span>Administración</span>
+
+                </div>
+
+            </header>
+
+            <main class="content">
+
+                <div class="content-inner">
+
+                    <!-- BIENVENIDA -->
+
+                    <div class="page-heading">
+
+                        <div>
+
+                            <p class="eyebrow">
+                                PANEL DE ADMINISTRACIÓN
+                            </p>
+
+                            <h1>Resumen general</h1>
+
+                            <p class="page-subtitle">
+                                Actividad de Snacks & More
+                            </p>
+
+                        </div>
+
+                        <div class="welcome-mark"
+                             aria-hidden="true">
+
+                            S<span>&</span>M
+
+                        </div>
+
+                    </div>
+
+                    <!-- ==================================
+                         FILTRO DE FECHAS
+                         ================================== -->
+
+                    <section class="filter-panel"
+                             aria-label="Filtrar indicadores">
+
+                        <div class="filter-intro">
+
+                            <h2>Periodo de consulta</h2>
+
+                            <p>
+                                Selecciona el día o mes que deseas revisar.
+                            </p>
+
+                        </div>
+
+                        <form
+                            id="dashboardFilter"
+                            action="/"
+                            method="GET"
+                            class="filter-controls"
+                            data-endpoint="/admin/dashboard/indicadores"
+                        >
+
+                            <input
+                                type="hidden"
+                                id="tipoPeriodo"
+                                name="tipo"
+                                value="<%= dashboard.tipo %>"
+                            >
+
+                            <div class="period-switch"
+                                 role="group"
+                                 aria-label="Tipo de periodo">
+
+                                <button
+                                    type="button"
+                                    class="period-button <%= dashboard.tipo === 'dia' ? 'is-active' : '' %>"
+                                    data-periodo="dia"
+                                    aria-pressed="<%= dashboard.tipo === 'dia' ? 'true' : 'false' %>"
+                                >
+                                    Por día
+                                </button>
+
+                                <button
+                                    type="button"
+                                    class="period-button <%= dashboard.tipo === 'mes' ? 'is-active' : '' %>"
+                                    data-periodo="mes"
+                                    aria-pressed="<%= dashboard.tipo === 'mes' ? 'true' : 'false' %>"
+                                >
+                                    Por mes
+                                </button>
+
+                            </div>
+
+                            <label class="date-field"
+                                   for="fechaDashboard">
+
+                                <span>Fecha</span>
+
+                                <input
+                                    id="fechaDashboard"
+                                    name="fecha"
+                                    type="<%= dashboard.tipo === 'mes' ? 'month' : 'date' %>"
+                                    value="<%= dashboard.fecha %>"
+                                    required
+                                >
+
+                            </label>
+
+                            <button
+                                type="submit"
+                                id="consultarDashboard"
+                                class="filter-submit"
+                            >
+                                Consultar
+
+                                <span aria-hidden="true">↗</span>
+
+                            </button>
+
+                        </form>
+
+                    </section>
+
+                    <!-- ESTADO DE CARGA O ERROR -->
+
+                    <div
+                        id="dashboardStatus"
+                        class="dashboard-status <%= dashboard.error ? 'has-error' : '' %>"
+                        role="status"
+                        aria-live="polite"
+                    >
+
+                        <%= dashboard.error || '' %>
+
+                    </div>
+
+                    <!-- ==================================
+                         INDICADORES
+                         ================================== -->
+
+                    <section class="stats-section"
+                             aria-label="Indicadores del periodo">
+
+                        <!-- PEDIDOS -->
+
+                        <article class="stat-card">
+
+                            <div class="stat-top">
+
+                                <span class="stat-symbol">
+
+                                    <svg viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.7"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round"
+                                         aria-hidden="true">
+
+                                        <path d="M3 12h18"/>
+                                        <path d="M5 12a7 7 0 0 1 14 0"/>
+                                        <path d="M8 17h8"/>
+                                        <path d="M12 5V3"/>
+
+                                    </svg>
+
+                                </span>
+
+                                <span class="stat-index">01</span>
+
+                            </div>
+
+                            <div class="stat-details">
+
+                                <p class="stat-label">
+                                    Pedidos entregados
+                                </p>
+
+                                <strong
+                                    class="stat-value"
+                                    id="totalPedidos"
+                                >
+
+                                    <%= dashboard.indicadores
+                                        ? dashboard.indicadores.pedidos.toLocaleString('es-MX')
+                                        : '—' %>
+
+                                </strong>
+
+                                <p class="stat-caption">
+                                    Órdenes de comida completadas
+                                </p>
+
+                            </div>
+
+                            <div class="stat-line"></div>
+
+                        </article>
+
+                        <!-- SALONES -->
+
+                        <article class="stat-card">
+
+                            <div class="stat-top">
+
+                                <span class="stat-symbol">
+
+                                    <svg viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.7"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round"
+                                         aria-hidden="true">
+
+                                        <rect x="4" y="8"
+                                              width="16" height="13"
+                                              rx="1.5"/>
+
+                                        <path d="M8 8V4h8v4"/>
+                                        <path d="M8 14h8"/>
+                                        <path d="M12 11v6"/>
+
+                                    </svg>
+
+                                </span>
+
+                                <span class="stat-index">02</span>
+
+                            </div>
+
+                            <div class="stat-details">
+
+                                <p class="stat-label">
+                                    Salones rentados
+                                </p>
+
+                                <strong
+                                    class="stat-value"
+                                    id="totalSalones"
+                                >
+
+                                    <%= dashboard.indicadores
+                                        ? dashboard.indicadores.salones.toLocaleString('es-MX')
+                                        : '—' %>
+
+                                </strong>
+
+                                <p class="stat-caption">
+                                    Reservaciones confirmadas
+                                </p>
+
+                            </div>
+
+                            <div class="stat-line"></div>
+
+                        </article>
+
+                        <!-- BRINCOLINES -->
+
+                        <article class="stat-card">
+
+                            <div class="stat-top">
+
+                                <span class="stat-symbol">
+
+                                    <svg viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.7"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round"
+                                         aria-hidden="true">
+
+                                        <rect x="3" y="10"
+                                              width="18" height="11"
+                                              rx="2"/>
+
+                                        <path d="M6 10V6h4v4"/>
+                                        <path d="M14 10V4h4v6"/>
+                                        <path d="M3 16h18"/>
+                                        <path d="M8 16v5M16 16v5"/>
+
+                                    </svg>
+
+                                </span>
+
+                                <span class="stat-index">03</span>
+
+                            </div>
+
+                            <div class="stat-details">
+
+                                <p class="stat-label">
+                                    Brincolines rentados
+                                </p>
+
+                                <strong
+                                    class="stat-value"
+                                    id="totalBrincolines"
+                                >
+
+                                    <%= dashboard.indicadores
+                                        ? dashboard.indicadores.brincolines.toLocaleString('es-MX')
+                                        : '—' %>
+
+                                </strong>
+
+                                <p class="stat-caption">
+                                    Rentas confirmadas
+                                </p>
+
+                            </div>
+
+                            <div class="stat-line"></div>
+
+                        </article>
+
+                    </section>
+
+                </div>
+
+            </main>
+
+        </div>
+
+    </div>
+
+<% } else { %>
+
+    <!-- ======================================
+         PANELES DE LOS DEMÁS ROLES
+         ====================================== -->
+
+    <div class="role-layout">
+
+        <header class="role-header">
+
+            <a href="/" class="role-brand">
+
+                <span class="role-logo">
+
+                    <img
+                        src="/img/logo.jpg"
+                        alt="Snacks & More"
+                    >
+
+                </span>
+
+                <strong>Snacks & More</strong>
+
+            </a>
+
+            <div class="role-user">
+
+                <span>
+
+                    <%= usuario.nombre %>
+                    <%= usuario.apellido %>
+
+                </span>
+
+                <a href="/logout">
+                    Cerrar sesión
+                </a>
+
+            </div>
+
+        </header>
+
+        <main class="role-content">
+
+            <p class="eyebrow">
+                ESPACIO DE TRABAJO
+            </p>
+
+            <h1>
+                Bienvenido, <%= usuario.nombre %>
+            </h1>
+
+            <p class="page-subtitle">
+                Selecciona el módulo al que deseas acceder.
+            </p>
+
+            <div class="role-grid">
+
+                <% if (usuario.rol === 'cajero') { %>
+
+                    <a href="/caja/turno"
+                       class="role-card">
+
+                        <span class="role-card-index">01</span>
+                        <strong>Mi caja</strong>
+                        <small>Apertura y cierre de turno</small>
+                        <span class="role-arrow">↗</span>
+
+                    </a>
+
+                    <a href="/caja/nueva-orden"
+                       class="role-card">
+
+                        <span class="role-card-index">02</span>
+                        <strong>Punto de venta</strong>
+                        <small>Pedidos y cobros de alimentos</small>
+                        <span class="role-arrow">↗</span>
+
+                    </a>
+
+                    <a href="/caja/eventos"
+                       class="role-card">
+
+                        <span class="role-card-index">03</span>
+                        <strong>Eventos y salones</strong>
+                        <small>Reservaciones y pagos</small>
+                        <span class="role-arrow">↗</span>
+
+                    </a>
+
+                    <a href="/caja/brincolines"
+                       class="role-card">
+
+                        <span class="role-card-index">04</span>
+                        <strong>Renta de brincolines</strong>
+                        <small>Rentas, entregas y devoluciones</small>
+                        <span class="role-arrow">↗</span>
+
+                    </a>
+
+                <% } else if (usuario.rol === 'cocina') { %>
+
+                    <a href="/cocina"
+                       class="role-card">
+
+                        <span class="role-card-index">01</span>
+                        <strong>Comandas de cocina</strong>
+                        <small>Preparación de pedidos</small>
+                        <span class="role-arrow">↗</span>
+
+                    </a>
+
+                <% } else if (usuario.rol === 'repartidor') { %>
+
+                    <a href="/repartidor"
+                       class="role-card">
+
+                        <span class="role-card-index">01</span>
+                        <strong>Entrega de pedidos</strong>
+                        <small>Órdenes listas y entregas</small>
+                        <span class="role-arrow">↗</span>
+
+                    </a>
+
+                <% } else { %>
+
+                    <div class="role-card">
+
+                        <strong>Sin módulo asignado</strong>
+                        <small>Contacta a Administración.</small>
+
+                    </div>
+
+                <% } %>
+
+            </div>
+
+        </main>
+
+    </div>
+
+<% } %>
+
+</body>
+</html>

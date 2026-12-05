@@ -1,0 +1,863 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cortes de caja | Snacks & More</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/caja_eventos.css">
+    <link rel="stylesheet" href="/css/eventos_operacion.css">
+    <link rel="stylesheet" href="/css/caja.css">
+
+    <script src="/js/dashboard.js" defer></script>
+    <script src="/js/caja.js" defer></script>
+</head>
+
+<body class="eventos-page operacion-page caja-page">
+
+<%
+    const moneda = new Intl.NumberFormat('es-MX', {
+        style: 'currency',
+        currency: 'MXN'
+    });
+
+    const pesos = valor => moneda.format(Number(valor || 0));
+
+    const diferenciaTexto = valor =>
+        (Number(valor) > 0 ? '+' : '') + pesos(valor);
+
+    const estados = {
+        pendiente_revision: 'Pendiente',
+        cuadrado: 'Cuadrado',
+        con_diferencias: 'Con diferencias'
+    };
+
+    const metodos = [
+        ['efectivo', 'Efectivo'],
+        ['tarjeta', 'Tarjeta'],
+        ['transferencia', 'Transferencias']
+    ];
+
+    const origenes = {
+        restaurante: 'Restaurante',
+        salon: 'Salones',
+        brincolin: 'Brincolines'
+    };
+
+    const conceptos = {
+        venta: 'Venta',
+        renta: 'Renta',
+        alimentos: 'Alimentos',
+        garantia: 'Garantía',
+        multa: 'Cargo adicional',
+        danos: 'Daños'
+    };
+
+    const empleados = [
+        ...new Map(
+            cortes.map(c => [
+                String(c.cajero_id),
+                {
+                    id: c.cajero_id,
+                    nombre: [
+                        c.cajero_nombre,
+                        c.cajero_apellido
+                    ].filter(Boolean).join(' ')
+                }
+            ])
+        ).values()
+    ].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+
+    const hayDiferencias = seleccionado
+        ? metodos.some(([m]) =>
+            Number(seleccionado['diferencia_' + m]) !== 0
+        )
+        : false;
+
+    const cortePropio = seleccionado &&
+        String(seleccionado.cajero_id) === String(usuario.id);
+
+    const sumarImportes = prefijo =>
+        metodos.reduce(
+            (total, [m]) =>
+                total + Math.round(
+                    Number(seleccionado[prefijo + '_' + m]) * 100
+                ),
+            0
+        ) / 100;
+%>
+
+<div class="app-layout">
+
+    <%- include('partials/admin_sidebar', {
+        usuario,
+        paginaActiva: 'cortes'
+    }) %>
+
+    <div class="workspace">
+
+        <header class="topbar">
+
+            <button type="button"
+                    id="menuToggle"
+                    class="menu-toggle"
+                    aria-label="Abrir menú"
+                    aria-controls="sidebar"
+                    aria-expanded="false">
+                <span></span><span></span><span></span>
+            </button>
+
+            <div class="topbar-path">
+                <span>Control financiero</span>
+                <span class="path-divider">/</span>
+                <strong>Cortes de caja</strong>
+            </div>
+
+            <div class="topbar-right">
+                <span class="topbar-dot"></span>
+                <span>Administración</span>
+            </div>
+
+        </header>
+
+        <main class="content">
+            <div class="content-inner">
+
+                <div class="page-heading ev-heading">
+
+                    <div>
+                        <p class="eyebrow">SUPERVISIÓN FINANCIERA</p>
+                        <h1>Cortes de caja</h1>
+                        <p class="page-subtitle">
+                            Conciliación y revisión de los turnos cerrados.
+                        </p>
+                    </div>
+
+                    <a href="/caja/turno"
+                       class="ev-btn ev-secondary">
+                        Mi caja ↗
+                    </a>
+
+                </div>
+
+                <% if (mensaje || error) { %>
+
+                    <div class="ev-alert <%= error ? 'ev-error' : '' %>"
+                         role="status">
+                        <span><%= error || mensaje %></span>
+                        <button type="button"
+                                data-cerrar-aviso
+                                aria-label="Cerrar">×</button>
+                    </div>
+
+                <% } %>
+
+                <!-- INDICADORES -->
+
+                <section class="cj-kpis">
+
+                    <% [
+                        ['Pendientes de revisión', indicadores.pendientes, 'dorado'],
+                        ['Cortes cuadrados', indicadores.cuadrados, 'verde'],
+                        ['Cortes con diferencias', indicadores.diferencias, 'rojo']
+                    ].forEach(([titulo, cantidad, color]) => { %>
+
+                        <article class="cj-kpi cj-kpi-<%= color %>">
+
+                            <span><%= titulo %></span>
+                            <strong><%= cantidad %></strong>
+                            <small>En los últimos 100 cortes</small>
+
+                        </article>
+
+                    <% }) %>
+
+                </section>
+
+                <div class="cj-cortes-layout">
+
+                    <!-- LISTADO Y FILTROS -->
+
+                    <section class="op-panel cj-listado-cortes">
+
+                        <div class="op-panel-header">
+                            <div>
+                                <p class="eyebrow">HISTORIAL</p>
+                                <h2>Cortes registrados</h2>
+
+                                <p class="op-muted">
+                                    <span id="cantidadCortes"><%= cortes.length %></span>
+                                    de <%= cortes.length %> cortes
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="cj-filtros">
+
+                            <label class="ev-field">
+
+                                <span>Buscar</span>
+
+                                <input type="search"
+                                       id="buscarCorte"
+                                       placeholder="Empleado o folio...">
+
+                            </label>
+
+                            <label class="ev-field">
+
+                                <span>Empleado responsable</span>
+
+                                <select id="empleadoCorte">
+
+                                    <option value="todos">Todos</option>
+
+                                    <% empleados.forEach(e => { %>
+
+                                        <option value="<%= e.id %>">
+                                            <%= e.nombre %>
+                                        </option>
+
+                                    <% }) %>
+
+                                </select>
+
+                            </label>
+
+                            <label class="ev-field">
+
+                                <span>Estado de revisión</span>
+
+                                <select id="estadoCorte">
+
+                                    <option value="todos">Todos los estados</option>
+
+                                    <% Object.entries(estados).forEach(([clave, texto]) => { %>
+
+                                        <option value="<%= clave %>">
+                                            <%= texto %>
+                                        </option>
+
+                                    <% }) %>
+
+                                </select>
+
+                            </label>
+
+                            <label class="ev-field">
+                                <span>Fecha de cierre</span>
+                                <input type="date" id="fechaCorte">
+                            </label>
+
+                            <button type="button"
+                                    id="limpiarCortes"
+                                    class="ev-btn ev-secondary">
+                                Limpiar filtros
+                            </button>
+
+                        </div>
+
+                        <div class="cj-cortes-lista">
+
+                            <% cortes.forEach(c => { %>
+
+                                <a href="/admin/caja/cortes/<%= c.id %>"
+                                   class="cj-corte-item <%= String(seleccionado?.id) === String(c.id) ? 'seleccionado' : '' %>"
+                                   data-corte
+                                   data-busqueda="<%= [c.id, c.turno_id, c.cajero_nombre, c.cajero_apellido].join(' ') %>"
+                                   data-empleado="<%= c.cajero_id %>"
+                                   data-estado="<%= c.estado %>"
+                                   data-fecha="<%= c.fecha_cierre %>">
+
+                                    <div class="cj-corte-item-header">
+
+                                        <small>CORTE #<%= c.id %></small>
+
+                                        <span class="cj-estado <%= c.estado %>">
+                                            <i></i><%= estados[c.estado] %>
+                                        </span>
+
+                                    </div>
+
+                                    <strong>
+                                        <%= c.cajero_nombre %>
+                                        <%= c.cajero_apellido %>
+                                    </strong>
+
+                                    <p>
+                                        <%= c.cajero_rol === 'admin'
+                                            ? 'Administrador'
+                                            : 'Cajero' %>
+                                        · Turno #<%= c.turno_id %>
+                                    </p>
+
+                                    <p>Cierre: <%= c.cierre_texto %></p>
+
+                                    <% if (Number(c.autorrevision) === 1) { %>
+
+                                        <span class="cj-autorrevision">
+                                            Autorrevisión
+                                        </span>
+
+                                    <% } %>
+
+                                </a>
+
+                            <% }) %>
+
+                        </div>
+
+                        <p id="cortesVacio"
+                           class="op-nota"
+                           <%= cortes.length ? 'hidden' : '' %>>
+                            No hay cortes que coincidan con los filtros.
+                        </p>
+
+                    </section>
+
+                    <!-- DETALLE -->
+
+                    <div class="cj-detalle-corte">
+
+                        <% if (!seleccionado) { %>
+
+                            <section class="op-panel cj-placeholder">
+
+                                <div class="cj-icono">
+
+                                    <svg viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.5"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round"
+                                         aria-hidden="true">
+                                        <path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3Z"/>
+                                        <path d="M8 8h8M8 12h8M8 16h4"/>
+                                    </svg>
+
+                                </div>
+
+                                <h2>Selecciona un corte</h2>
+
+                                <p class="op-muted">
+                                    Aquí podrás revisar la conciliación
+                                    y los movimientos del turno elegido.
+                                </p>
+
+                            </section>
+
+                        <% } else { %>
+
+                            <!-- INFORMACIÓN GENERAL -->
+
+                            <section class="op-panel">
+
+                                <div class="op-panel-header">
+
+                                    <div>
+                                        <p class="eyebrow">CONCILIACIÓN</p>
+                                        <h2>Corte #<%= seleccionado.id %></h2>
+                                        <p class="op-muted">
+                                            Turno #<%= seleccionado.turno_id %>
+                                        </p>
+                                    </div>
+
+                                    <span class="cj-estado <%= seleccionado.estado %>">
+                                        <i></i>
+                                        <%= estados[seleccionado.estado] %>
+                                    </span>
+
+                                </div>
+
+                                <dl class="op-datos">
+
+                                    <div>
+                                        <dt>Empleado responsable</dt>
+                                        <dd>
+                                            <%= seleccionado.cajero_nombre %>
+                                            <%= seleccionado.cajero_apellido %>
+                                        </dd>
+                                    </div>
+
+                                    <div>
+                                        <dt>Rol actual</dt>
+                                        <dd>
+                                            <%= seleccionado.cajero_rol === 'admin'
+                                                ? 'Administrador'
+                                                : 'Cajero' %>
+                                        </dd>
+                                    </div>
+
+                                    <div>
+                                        <dt>Apertura</dt>
+                                        <dd><%= seleccionado.apertura_texto %></dd>
+                                    </div>
+
+                                    <div>
+                                        <dt>Cierre</dt>
+                                        <dd><%= seleccionado.cierre_texto %></dd>
+                                    </div>
+
+                                    <div>
+                                        <dt>Fondo inicial</dt>
+                                        <dd><%= pesos(seleccionado.saldo_inicial) %></dd>
+                                    </div>
+
+                                    <div>
+                                        <dt>Tipo de corte</dt>
+                                        <dd>A ciegas</dd>
+                                    </div>
+
+                                </dl>
+
+                                <% if (seleccionado.observaciones_cierre) { %>
+
+                                    <p class="op-nota">
+                                        <strong>Observaciones del cierre:</strong>
+                                        <%= seleccionado.observaciones_cierre %>
+                                    </p>
+
+                                <% } %>
+
+                            </section>
+
+                            <!-- RESUMEN ECONÓMICO -->
+
+                            <section class="op-panel">
+
+                                <p class="eyebrow">RESULTADO DEL TURNO</p>
+                                <h2>Resumen de conciliación</h2>
+
+                                <div class="cj-resumen-importes">
+
+                                    <div>
+                                        <span>Total esperado</span>
+
+                                        <strong>
+                                            <%= pesos(sumarImportes('esperado')) %>
+                                        </strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Total declarado</span>
+
+                                        <strong>
+                                            <%= pesos(sumarImportes('declarado')) %>
+                                        </strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Diferencia neta</span>
+
+                                        <strong class="<%= sumarImportes('diferencia') === 0 ? '' : 'op-rojo' %>">
+                                            <%= diferenciaTexto(sumarImportes('diferencia')) %>
+                                        </strong>
+                                    </div>
+
+                                </div>
+
+                                <div class="cj-resultado <%= hayDiferencias ? 'diferencias' : 'cuadrado' %>">
+
+                                    <strong>
+                                        <%= hayDiferencias
+                                            ? 'Se detectaron diferencias'
+                                            : 'Todos los métodos coinciden' %>
+                                    </strong>
+
+                                    <p>
+                                        <%= hayDiferencias
+                                            ? 'Revisa los importes de cada método y documenta las diferencias.'
+                                            : 'Los importes declarados coinciden con los registrados por el sistema.' %>
+                                    </p>
+
+                                </div>
+
+                                <div class="op-tabla-scroll">
+
+                                    <table class="op-tabla cj-tabla-conciliacion">
+
+                                        <thead>
+                                            <tr>
+                                                <th>Método</th>
+                                                <th>Esperado</th>
+                                                <th>Declarado</th>
+                                                <th>Diferencia</th>
+                                            </tr>
+                                        </thead>
+
+                                        <tbody>
+
+                                            <% metodos.forEach(([clave, titulo]) => { %>
+
+                                                <%
+                                                    const diferencia = Number(
+                                                        seleccionado['diferencia_' + clave]
+                                                    );
+                                                %>
+
+                                                <tr>
+
+                                                    <td><strong><%= titulo %></strong></td>
+
+                                                    <td>
+                                                        <%= pesos(seleccionado['esperado_' + clave]) %>
+                                                    </td>
+
+                                                    <td>
+                                                        <%= pesos(seleccionado['declarado_' + clave]) %>
+                                                    </td>
+
+                                                    <td>
+
+                                                        <strong class="<%= diferencia === 0 ? 'op-verde' : 'op-rojo' %>">
+
+                                                            <%= diferenciaTexto(diferencia) %>
+
+                                                        </strong>
+
+                                                        <small>
+                                                            <%= diferencia === 0
+                                                                ? 'Cuadrado'
+                                                                : diferencia > 0
+                                                                    ? 'Sobrante'
+                                                                    : 'Faltante' %>
+                                                        </small>
+
+                                                    </td>
+
+                                                </tr>
+
+                                            <% }) %>
+
+                                        </tbody>
+
+                                    </table>
+
+                                </div>
+
+                                <p class="op-muted">
+
+                                    Diferencia = declarado − esperado.
+                                    El efectivo esperado incluye el fondo inicial.
+                                    Los tres métodos se evalúan individualmente.
+
+                                </p>
+
+                            </section>
+
+                            <!-- REVISIÓN ADMINISTRATIVA -->
+
+                            <section class="op-panel">
+
+                                <p class="eyebrow">VALIDACIÓN ADMINISTRATIVA</p>
+                                <h2>Revisión del corte</h2>
+
+                                <% if (seleccionado.estado === 'pendiente_revision') { %>
+
+                                    <% if (cortePropio) { %>
+
+                                        <div class="op-nota op-pendiente">
+
+                                            <strong>Estás revisando tu propio corte.</strong>
+
+                                            <p>
+                                                Esta operación quedará
+                                                identificada como autorrevisión.
+                                                De preferencia, otro administrador
+                                                debería verificarlo.
+                                            </p>
+
+                                        </div>
+
+                                    <% } %>
+
+                                    <form action="/admin/caja/cortes/<%= seleccionado.id %>/revisar"
+                                          method="POST"
+                                          class="op-form"
+                                          data-confirmar="¿Confirmas la revisión definitiva de este corte?">
+
+                                        <label class="ev-field">
+
+                                            <span>
+                                                Observaciones de revisión
+                                                <%= hayDiferencias ? '(obligatorias)' : '(opcionales)' %>
+                                            </span>
+
+                                            <textarea name="observaciones_revision"
+                                                      maxlength="1000"
+                                                      rows="4"
+                                                      <%= hayDiferencias ? 'required' : '' %>
+                                                      placeholder="Describe las diferencias o el resultado de la revisión..."></textarea>
+
+                                        </label>
+
+                                        <label class="op-check">
+
+                                            <input type="checkbox"
+                                                   name="revision_confirmada"
+                                                   value="1"
+                                                   required>
+
+                                            Confirmo que revisé la conciliación
+                                            y los movimientos del turno.
+
+                                        </label>
+
+                                        <% if (cortePropio) { %>
+
+                                            <label class="op-check">
+
+                                                <input type="checkbox"
+                                                       name="autorrevision_confirmada"
+                                                       value="1"
+                                                       required>
+
+                                                Confirmo que estoy revisando
+                                                mi propio corte.
+
+                                            </label>
+
+                                        <% } %>
+
+                                        <button type="submit"
+                                                class="ev-btn ev-primary">
+
+                                            <%= hayDiferencias
+                                                ? 'Confirmar revisión con diferencias'
+                                                : 'Confirmar corte cuadrado' %>
+
+                                        </button>
+
+                                    </form>
+
+                                <% } else { %>
+
+                                    <p class="op-nota op-correcto">
+                                        Este corte ya fue revisado.
+                                    </p>
+
+                                    <dl class="op-datos">
+
+                                        <div>
+                                            <dt>Revisado por</dt>
+                                            <dd>
+                                                <%= seleccionado.revisor_nombre || 'Sin información' %>
+                                            </dd>
+                                        </div>
+
+                                        <div>
+                                            <dt>Fecha de revisión</dt>
+                                            <dd>
+                                                <%= seleccionado.revision_texto || 'Sin registro' %>
+                                            </dd>
+                                        </div>
+
+                                        <div>
+                                            <dt>Tipo de revisión</dt>
+
+                                            <dd>
+                                                <%= Number(seleccionado.autorrevision) === 1
+                                                    ? 'Autorrevisión'
+                                                    : 'Revisión administrativa' %>
+                                            </dd>
+                                        </div>
+
+                                        <div>
+                                            <dt>Resultado</dt>
+                                            <dd><%= estados[seleccionado.estado] %></dd>
+                                        </div>
+
+                                    </dl>
+
+                                    <% if (seleccionado.observaciones_revision) { %>
+
+                                        <p class="op-nota">
+
+                                            <strong>Observaciones:</strong>
+
+                                            <%= seleccionado.observaciones_revision %>
+
+                                        </p>
+
+                                    <% } %>
+
+                                <% } %>
+
+                            </section>
+
+                            <!-- MOVIMIENTOS -->
+
+                            <section class="op-panel">
+
+                                <div class="op-panel-header">
+
+                                    <div>
+                                        <p class="eyebrow">TRAZABILIDAD</p>
+                                        <h2>Movimientos del turno</h2>
+                                    </div>
+
+                                    <span class="op-muted">
+                                        <span id="cantidadMovimientos"><%= movimientos.length %></span>
+                                        registros
+                                    </span>
+
+                                </div>
+
+                                <% if (!movimientos.length) { %>
+
+                                    <p class="op-nota">
+                                        No existen movimientos asociados.
+                                    </p>
+
+                                <% } else { %>
+
+                                    <div class="cj-filtros-movimientos">
+
+                                        <label class="ev-field">
+
+                                            <span>Origen</span>
+
+                                            <select id="origenMovimiento">
+                                                <option value="todos">Todos</option>
+                                                <option value="restaurante">Restaurante</option>
+                                                <option value="salon">Salones</option>
+                                                <option value="brincolin">Brincolines</option>
+                                            </select>
+
+                                        </label>
+
+                                        <label class="ev-field">
+
+                                            <span>Método</span>
+
+                                            <select id="metodoMovimiento">
+                                                <option value="todos">Todos</option>
+                                                <option value="efectivo">Efectivo</option>
+                                                <option value="tarjeta">Tarjeta</option>
+                                                <option value="transferencia">Transferencia</option>
+                                            </select>
+
+                                        </label>
+
+                                        <label class="ev-field">
+
+                                            <span>Movimiento</span>
+
+                                            <select id="tipoMovimiento">
+                                                <option value="todos">Todos</option>
+                                                <option value="cobro">Cobros</option>
+                                                <option value="devolucion">Devoluciones</option>
+                                            </select>
+
+                                        </label>
+
+                                    </div>
+
+                                    <div class="op-tabla-scroll">
+
+                                        <table class="op-tabla cj-tabla-movimientos">
+
+                                            <thead>
+                                                <tr>
+                                                    <th>Referencia</th>
+                                                    <th>Origen</th>
+                                                    <th>Concepto</th>
+                                                    <th>Importe</th>
+                                                    <th>Método</th>
+                                                    <th>Fecha</th>
+                                                </tr>
+                                            </thead>
+
+                                            <tbody>
+
+                                                <% movimientos.forEach(m => { %>
+
+                                                    <tr data-movimiento
+                                                        data-origen="<%= m.origen %>"
+                                                        data-metodo="<%= m.metodo_pago %>"
+                                                        data-tipo="<%= m.movimiento %>">
+
+                                                        <td>
+
+                                                            <strong>
+                                                                <%= m.referencia_origen %>
+                                                            </strong>
+
+                                                            <% if (m.referencia_pago_original) { %>
+
+                                                                <small>
+                                                                    Origen:
+                                                                    <%= m.referencia_pago_original %>
+                                                                </small>
+
+                                                            <% } %>
+
+                                                            <% if (m.nombre_pagador) { %>
+
+                                                                <small><%= m.nombre_pagador %></small>
+
+                                                            <% } %>
+
+                                                        </td>
+
+                                                        <td>
+                                                            <%= origenes[m.origen] || m.origen %>
+                                                        </td>
+
+                                                        <td>
+                                                            <%= conceptos[m.concepto] || m.concepto %>
+                                                            <small><%= m.movimiento %></small>
+                                                        </td>
+
+                                                        <td class="<%= m.movimiento === 'devolucion' ? 'op-rojo' : 'op-verde' %>">
+
+                                                            <strong>
+
+                                                                <%= m.movimiento === 'devolucion' ? '−' : '+' %><%= pesos(m.monto) %>
+
+                                                            </strong>
+
+                                                        </td>
+
+                                                        <td><%= m.metodo_pago %></td>
+
+                                                        <td><%= m.fecha_texto %></td>
+
+                                                    </tr>
+
+                                                <% }) %>
+
+                                            </tbody>
+
+                                        </table>
+
+                                    </div>
+
+                                    <p id="movimientosVacio"
+                                       class="op-nota"
+                                       hidden>
+                                        No hay movimientos para estos filtros.
+                                    </p>
+
+                                <% } %>
+
+                            </section>
+
+                        <% } %>
+
+                    </div>
+
+                </div>
+
+            </div>
+        </main>
+    </div>
+</div>
+
+</body>
+</html>

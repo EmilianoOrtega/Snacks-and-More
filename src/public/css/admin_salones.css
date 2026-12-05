@@ -1,0 +1,785 @@
+
+/* ==========================================
+   SNACKS & MORE — GESTIÓN DE SALONES
+   ========================================== */
+
+.salones-page {
+    --salon-gold: #a4864f;
+    --salon-green: #64866e;
+    --salon-danger: #a64b4b;
+}
+
+.salones-page [hidden] {
+    display: none !important;
+}
+
+/* BOTONES */
+
+.salon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 12px 17px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform .2s ease, background .2s ease,
+                border-color .2s ease;
+}
+
+.salon-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+}
+
+.salon-primary {
+    background: var(--dark);
+    color: white;
+}
+
+.salon-primary:hover {
+    background: #3a4940;
+}
+
+.salon-secondary {
+    background: white;
+    border-color: var(--border);
+    color: var(--dark);
+}
+
+.salon-secondary:hover {
+    background: #f5f1e8;
+    border-color: var(--accent);
+}
+
+.salon-plus {
+    font-size: 22px;
+    color: var(--accent);
+    line-height: 1;
+}
+
+.salon-btn svg,
+.salon-imagen-accion svg {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+}
+
+.salon-primary svg {
+    color: var(--accent);
+}
+
+.salon-btn:disabled {
+    opacity: .5;
+    cursor: wait;
+}
+
+/* MENSAJES */
+
+.salon-alert,
+.salon-form-error {
+    padding: 13px 16px;
+    margin-bottom: 20px;
+    border: 1px solid #d4e3d5;
+    border-radius: 11px;
+    background: #edf4ed;
+    color: #50735a;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.salon-alert {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+.salon-alert.is-error,
+.salon-form-error {
+    background: #fbefed;
+    border-color: #edd1cd;
+    color: var(--salon-danger);
+}
+
+.salon-alert button {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 23px;
+}
+
+/* INDICADORES */
+
+.salones-resumen {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 27px;
+}
+
+.salon-stat {
+    position: relative;
+    overflow: hidden;
+    padding: 22px;
+    min-height: 145px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.salon-stat::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+}
+
+.salon-stat-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.salon-stat-top span {
+    font-size: 12px;
+    font-weight: 700;
+    color: #626c63;
+}
+
+.salon-stat-top small {
+    font-size: 10px;
+    font-weight: 800;
+    color: #b7c0b7;
+}
+
+.salon-stat strong {
+    display: block;
+    margin-top: 14px;
+    font-family: "Manrope", sans-serif;
+    font-size: 42px;
+    font-weight: 800;
+    letter-spacing: -2px;
+    line-height: 1;
+}
+
+.salon-stat p {
+    margin: 10px 0 0;
+    font-size: 11px;
+    color: var(--muted);
+}
+
+/* FILTROS */
+
+.salones-filtros {
+    padding: 23px;
+    margin-bottom: 23px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+.salones-filtro-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 19px;
+}
+
+.salones-filtro-header h2 {
+    margin: 0;
+    font-family: "Manrope", sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.salones-filtro-header p {
+    margin: 7px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.salones-busqueda {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.salon-search {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
+    background: #fbfaf8;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+}
+
+.salon-search:focus-within {
+    border-color: var(--accent);
+}
+
+.salon-search svg {
+    width: 19px;
+    height: 19px;
+    color: #939e94;
+    flex-shrink: 0;
+}
+
+.salon-search input {
+    width: 100%;
+    min-width: 0;
+    height: 43px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--dark);
+    font: inherit;
+    font-size: 12px;
+}
+
+.salones-busqueda select {
+    min-height: 45px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    background: white;
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+}
+
+/* CATÁLOGO */
+
+.salones-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    align-items: start;
+    gap: 20px;
+}
+
+.salon-card {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 17px;
+    background: white;
+    box-shadow: var(--shadow);
+    animation: salon-aparecer .35s ease both;
+    transition: transform .25s ease, box-shadow .25s ease,
+                border-color .25s ease;
+}
+
+.salon-card:hover {
+    transform: translateY(-4px);
+    border-color: #d9cfb9;
+    box-shadow: 0 15px 30px #26312c10;
+}
+
+/* IMÁGENES */
+
+.salon-imagen {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: #efeee8;
+    border-bottom: 1px solid var(--border);
+}
+
+.salon-imagen img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .4s ease;
+}
+
+.salon-card:hover .salon-imagen img {
+    transform: scale(1.035);
+}
+
+.salon-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 10px;
+    color: #b0a589;
+}
+
+.salon-placeholder svg {
+    width: 58px;
+    height: 58px;
+}
+
+.salon-placeholder small {
+    font-size: 11px;
+}
+
+.salon-estado {
+    position: absolute;
+    z-index: 2;
+    top: 13px;
+    right: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 11px;
+    border-radius: 8px;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.salon-estado i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.salon-estado.activo {
+    background: #e8f0e9;
+    color: #52745a;
+}
+
+.salon-estado.inactivo {
+    background: #f5eee0;
+    color: #94753f;
+}
+
+/* INFORMACIÓN */
+
+.salon-body {
+    padding: 21px;
+    min-width: 0;
+}
+
+.salon-tamano {
+    margin-bottom: 10px;
+    color: var(--salon-gold);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+.salon-body h3 {
+    margin: 0;
+    font-family: "Manrope", sans-serif;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -.5px;
+    color: var(--dark);
+    overflow-wrap: anywhere;
+}
+
+.salon-precio {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 12px;
+}
+
+.salon-precio strong {
+    font-family: "Manrope", sans-serif;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -.7px;
+}
+
+.salon-precio small {
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.salon-caracteristicas {
+    display: grid;
+    gap: 12px;
+    margin-top: 19px;
+    padding: 17px 0;
+    border-top: 1px solid #eceee8;
+    border-bottom: 1px solid #eceee8;
+}
+
+.salon-caracteristica {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.salon-caracteristica svg {
+    width: 35px;
+    height: 35px;
+    padding: 8px;
+    flex-shrink: 0;
+    border-radius: 9px;
+    background: #f3efe5;
+    color: #a58b5f;
+}
+
+.salon-caracteristica strong {
+    display: block;
+    color: var(--dark);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.salon-caracteristica small {
+    display: block;
+    margin-top: 5px;
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.salon-descripcion {
+    margin: 15px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* ACCIONES */
+
+.salon-acciones {
+    display: grid;
+    gap: 9px;
+    margin-top: 19px;
+}
+
+.salon-acciones button {
+    width: 100%;
+    min-width: 0;
+}
+
+.salones-page .salon-imagen-accion {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 43px;
+    padding: 10px 12px;
+    border: 1px solid #e3ded1;
+    border-radius: 10px;
+    background: #fbfaf7;
+    color: #8f7a51;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: normal;
+}
+
+.salones-page .salon-imagen-accion:hover {
+    background: #f3ede0;
+    border-color: var(--accent);
+}
+
+.salon-estado-btn.deshabilitar {
+    background: #f9f4e9;
+    border-color: #e9dfc9;
+    color: #94753f;
+}
+
+.salon-estado-btn.deshabilitar:hover {
+    background: #f1e6cf;
+}
+
+.salon-estado-btn.habilitar {
+    background: #edf3ec;
+    border-color: #d5e2d4;
+    color: #52745a;
+}
+
+.salon-estado-btn.habilitar:hover {
+    background: #e0ebde;
+}
+
+/* CATÁLOGO VACÍO */
+
+.salones-vacio {
+    padding: 60px 25px;
+    border: 1px dashed #cfd7cd;
+    border-radius: 17px;
+    background: #eeefe9;
+    color: var(--muted);
+    text-align: center;
+}
+
+.salones-vacio h3 {
+    font-family: "Manrope", sans-serif;
+    font-size: 17px;
+    color: var(--dark);
+}
+
+.salones-vacio p {
+    font-size: 12px;
+}
+
+/* VENTANAS */
+
+.salon-dialog {
+    width: calc(100% - 32px);
+    max-width: 650px;
+    max-height: 92vh;
+    max-height: 92dvh;
+    padding: 0;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: white;
+    color: var(--text);
+    box-shadow: 0 25px 100px #101b1550;
+}
+
+.salon-dialog-small {
+    max-width: 440px;
+}
+
+.salon-dialog[open] {
+    animation: salon-aparecer .25s ease both;
+}
+
+.salon-dialog::backdrop {
+    background: rgba(20, 30, 24, .55);
+    backdrop-filter: blur(4px);
+}
+
+.salon-dialog-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 25px 28px;
+    border-bottom: 1px solid var(--border);
+}
+
+.salon-dialog h2 {
+    margin: 0 0 9px;
+    font-family: "Manrope", sans-serif;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -.8px;
+}
+
+.salon-dialog-header p:not(.eyebrow),
+.salon-dialog-texto {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.8;
+}
+
+.salon-close {
+    width: 33px;
+    height: 33px;
+    flex-shrink: 0;
+    border: 0;
+    border-radius: 9px;
+    background: #f3f3ef;
+    color: var(--muted);
+    font-size: 23px;
+    cursor: pointer;
+}
+
+.salon-dialog-body {
+    padding: 25px 28px;
+}
+
+.salon-dialog-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 17px 28px;
+    border-top: 1px solid var(--border);
+    background: white;
+}
+
+/* FORMULARIOS */
+
+.salon-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.salon-full {
+    grid-column: 1 / -1;
+}
+
+.salon-field {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 8px;
+}
+
+.salon-field > span {
+    font-size: 12px;
+    font-weight: 700;
+    color: #465149;
+}
+
+.salon-field input,
+.salon-field select,
+.salon-field textarea {
+    width: 100%;
+    min-height: 45px;
+    padding: 11px 13px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: white;
+    color: var(--dark);
+    font: inherit;
+    font-size: 13px;
+}
+
+.salon-field textarea {
+    resize: vertical;
+}
+
+.salon-field input:focus,
+.salon-field select:focus,
+.salon-field textarea:focus {
+    border-color: var(--accent);
+    outline: 3px solid #d6ba8520;
+}
+
+.salon-field small {
+    text-align: right;
+    font-size: 10px;
+    color: var(--muted);
+}
+
+.salon-info {
+    padding: 13px 15px;
+    border: 1px solid #e8ebe4;
+    border-radius: 10px;
+    background: #f3f4ef;
+    color: #718075;
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+#errorEstadoSalon {
+    margin: 16px 0 0;
+}
+
+/* ANIMACIONES */
+
+@keyframes salon-aparecer {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(.99);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1150px) {
+    .salones-busqueda {
+        flex-wrap: wrap;
+    }
+
+    .salon-search {
+        flex-basis: 100%;
+    }
+
+    .salones-busqueda select {
+        flex: 1;
+    }
+}
+
+@media (max-width: 700px) {
+    .salones-heading {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .salones-heading .salon-btn {
+        width: 100%;
+    }
+
+    .salones-resumen {
+        gap: 8px;
+    }
+
+    .salon-stat {
+        min-height: 125px;
+        padding: 12px;
+    }
+
+    .salon-stat strong {
+        font-size: 30px;
+    }
+
+    .salon-stat-top span,
+    .salon-stat p {
+        font-size: 10px;
+    }
+
+    .salon-stat-top small {
+        display: none;
+    }
+
+    .salones-filtros {
+        padding: 16px;
+    }
+
+    .salones-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .salon-dialog-header,
+    .salon-dialog-body,
+    .salon-dialog-footer {
+        padding: 20px;
+    }
+
+    .salon-dialog-footer .salon-btn {
+        flex: 1;
+    }
+}
+
+@media (max-width: 420px) {
+    .salon-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .salones-busqueda {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .salones-page *,
+    .salones-page *::before,
+    .salones-page *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+}

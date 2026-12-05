@@ -1,0 +1,650 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#202826">
+
+    <title>Reservaciones de eventos | Snacks & More</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/caja_eventos.css">
+
+    <script src="/js/dashboard.js" defer></script>
+    <script src="/js/caja_eventos.js" defer></script>
+</head>
+
+<body class="eventos-page">
+
+<%
+    const admin = usuario.rol === 'admin';
+
+    const moneda = new Intl.NumberFormat('es-MX', {
+        style: 'currency',
+        currency: 'MXN'
+    });
+
+    const estados = {
+        pendiente: 'Pendiente',
+        confirmada: 'Confirmada',
+        en_curso: 'En curso',
+        finalizada: 'Finalizada',
+        cancelada: 'Cancelada'
+    };
+
+    const indicadores = [
+        ['pendiente', 'Pendientes'],
+        ['confirmada', 'Confirmadas'],
+        ['en_curso', 'En curso'],
+        ['finalizada', 'Finalizadas']
+    ];
+
+    const imagenValida = ruta =>
+        typeof ruta === 'string' &&
+        ruta.startsWith('/img/') &&
+        !ruta.includes('..') &&
+        !ruta.includes('\\');
+%>
+
+<div class="app-layout">
+
+    <% if (admin) { %>
+        <%- include('partials/admin_sidebar', {
+            usuario,
+            paginaActiva: 'eventos'
+        }) %>
+    <% } %>
+
+    <div class="workspace <%= admin ? '' : 'eventos-cajero' %>">
+
+        <header class="topbar">
+
+            <% if (admin) { %>
+                <button type="button"
+                        id="menuToggle"
+                        class="menu-toggle"
+                        aria-label="Abrir menú"
+                        aria-controls="sidebar"
+                        aria-expanded="false">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            <% } else { %>
+                <a href="/" class="ev-btn ev-secondary">
+                    ← Volver al panel
+                </a>
+            <% } %>
+
+            <div class="topbar-path">
+                <span>Eventos y brincolines</span>
+                <span class="path-divider">/</span>
+                <strong>Reservaciones</strong>
+            </div>
+
+            <div class="topbar-right">
+                <span class="topbar-dot"></span>
+                <span><%= admin ? 'Administración' : 'Caja' %></span>
+            </div>
+
+        </header>
+
+        <main class="content">
+            <div class="content-inner">
+
+                <div class="page-heading ev-heading">
+
+                    <div>
+                        <p class="eyebrow">EVENTOS Y BRINCOLINES</p>
+                        <h1>Reservaciones de eventos</h1>
+                        <p class="page-subtitle">
+                            Organiza los eventos, pagos y espacios reservados.
+                        </p>
+                    </div>
+
+                    <button type="button"
+                            id="nuevaReservacion"
+                            class="ev-btn ev-primary">
+                        <span class="ev-plus">+</span>
+                        Nueva reservación
+                    </button>
+
+                </div>
+
+                <% if (mensaje || error) { %>
+                    <div class="ev-alert <%= error ? 'ev-error' : '' %>"
+                         role="status">
+                        <span><%= error || mensaje %></span>
+
+                        <button type="button" id="cerrarAviso"
+                                aria-label="Cerrar mensaje">×</button>
+                    </div>
+                <% } %>
+
+                <!-- INDICADORES -->
+                <section class="ev-indicadores">
+
+                    <% indicadores.forEach(([clave, titulo], i) => { %>
+                        <article class="ev-stat">
+                            <div>
+                                <span><%= titulo %></span>
+                                <small>0<%= i + 1 %></small>
+                            </div>
+
+                            <strong>
+                                <%= reservaciones.filter(
+                                    r => r.estado === clave
+                                ).length %>
+                            </strong>
+
+                            <p>En el listado reciente</p>
+                        </article>
+                    <% }) %>
+
+                </section>
+
+                <!-- BUSCADOR -->
+                <section class="ev-filtros">
+
+                    <div class="ev-filtros-header">
+                        <div>
+                            <h2>Reservaciones registradas</h2>
+                            <p>
+                                <span id="cantidadVisible">
+                                    <%= reservaciones.length %>
+                                </span>
+                                de <%= reservaciones.length %> reservaciones
+                            </p>
+                        </div>
+
+                        <% if (admin) { %>
+                            <a class="ev-btn ev-secondary"
+                               href="/admin/brincolines/asignaciones">
+                                Asignaciones ↗
+                            </a>
+                        <% } %>
+                    </div>
+
+                    <div class="ev-filtros-grid">
+
+                        <input type="search"
+                               id="buscarReserva"
+                               placeholder="Buscar por cliente, salón o número..."
+                               aria-label="Buscar reservación">
+
+                        <select id="filtroEstado"
+                                aria-label="Filtrar estado">
+                            <option value="todos">Todos los estados</option>
+
+                            <% Object.entries(estados).forEach(([clave, texto]) => { %>
+                                <option value="<%= clave %>">
+                                    <%= texto %>
+                                </option>
+                            <% }) %>
+                        </select>
+
+                        <input type="date"
+                               id="filtroFecha"
+                               aria-label="Fecha del evento">
+
+                        <button type="button"
+                                id="limpiarFiltros"
+                                class="ev-btn ev-secondary">
+                            Limpiar filtros
+                        </button>
+
+                    </div>
+
+                </section>
+
+                <!-- RESERVACIONES -->
+                <section class="ev-reservaciones">
+
+                    <% reservaciones.forEach(r => { %>
+
+                        <article class="ev-reserva"
+                                 data-busqueda="<%= r.id + ' ' + r.cliente_nombre + ' ' + r.salon_nombre %>"
+                                 data-estado="<%= r.estado %>"
+                                 data-fecha="<%= r.fecha_evento %>">
+
+                            <div class="ev-reserva-header">
+                                <span class="ev-referencia">
+                                    RESERVACIÓN #<%= r.id %>
+                                </span>
+
+                                <span class="ev-estado <%= r.estado %>">
+                                    <i></i>
+                                    <%= estados[r.estado] %>
+                                </span>
+                            </div>
+
+                            <!-- FOTOGRAFÍAS DEL EVENTO -->
+                            <div class="ev-fotos">
+
+                                <figure class="ev-foto">
+                                    <div class="ev-foto-marco">
+                                        <span>Sin fotografía</span>
+
+                                        <% if (imagenValida(r.salon_imagen)) { %>
+                                            <img src="<%= r.salon_imagen %>"
+                                                 alt="<%= r.salon_nombre %>"
+                                                 loading="lazy">
+                                        <% } %>
+                                    </div>
+
+                                    <figcaption>
+                                        <small>SALÓN</small>
+                                        <strong><%= r.salon_nombre %></strong>
+                                    </figcaption>
+                                </figure>
+
+                                <% r.brincolines.forEach(b => { %>
+                                    <figure class="ev-foto ev-foto-brin">
+
+                                        <div class="ev-foto-marco">
+                                            <span>Sin fotografía</span>
+
+                                            <% if (imagenValida(b.imagen)) { %>
+                                                <img src="<%= b.imagen %>"
+                                                     alt="<%= b.nombre %>"
+                                                     loading="lazy">
+                                            <% } %>
+                                        </div>
+
+                                        <figcaption>
+                                            <small><%= b.codigo %></small>
+                                            <strong><%= b.nombre %></strong>
+                                        </figcaption>
+                                    </figure>
+                                <% }) %>
+
+                            </div>
+
+                            <% if (!r.brincolines.length) { %>
+                                <div class="ev-nota">
+                                    Esta reservación todavía no tiene unidades asignadas.
+
+                                    <% if (admin) { %>
+                                        <a href="/admin/brincolines/asignaciones?evento=<%= r.id %>">
+                                            Asignar brincolines
+                                        </a>
+                                    <% } %>
+                                </div>
+                            <% } %>
+
+                            <div class="ev-reserva-body">
+
+                                <h3><%= r.cliente_nombre %></h3>
+
+                                <p class="ev-fecha">
+                                    <%= r.inicio_texto %> — <%= r.fin_texto %>
+                                </p>
+
+                                <dl class="ev-datos">
+                                    <div>
+                                        <dt>Invitados</dt>
+                                        <dd><%= r.cantidad_personas %> personas</dd>
+                                    </div>
+
+                                    <div>
+                                        <dt>Brincolines contratados</dt>
+                                        <dd><%= r.cantidad_brincolines %></dd>
+                                    </div>
+
+                                    <div>
+                                        <dt>Paquete</dt>
+                                        <dd><%= r.paquete_nombre %></dd>
+                                    </div>
+
+                                    <div>
+                                        <dt>Teléfono</dt>
+                                        <dd><%= r.cliente_telefono %></dd>
+                                    </div>
+                                </dl>
+
+                                <% if (Number(r.precio_alimentos) > 0) { %>
+                                    <details class="ev-paquete-detalle">
+                                        <summary>Contenido del paquete</summary>
+                                        <p><%= r.paquete_descripcion || '' %></p>
+                                    </details>
+                                <% } %>
+
+                                <div class="ev-total">
+                                    <div>
+                                        <small>Total contratado</small>
+                                        <span>Sin depósito de garantía</span>
+                                    </div>
+                                    <strong>
+                                        <%= moneda.format(Number(r.precio_total)) %>
+                                    </strong>
+                                </div>
+
+                                <div class="ev-acciones">
+
+                                    <a href="/caja/eventos/<%= r.id %>/pagos"
+                                       class="ev-btn ev-primary">
+                                        Pagos
+                                    </a>
+
+                                    <a href="/eventos/<%= r.id %>/control"
+                                       class="ev-btn ev-secondary">
+                                        Control del evento
+                                    </a>
+
+                                </div>
+
+                                <% if (admin && ['pendiente', 'confirmada'].includes(r.estado)) { %>
+                                    <a href="/admin/brincolines/asignaciones?evento=<%= r.id %>"
+                                       class="ev-asignar">
+                                        Administrar unidades asignadas ↗
+                                    </a>
+                                <% } %>
+
+                            </div>
+                        </article>
+
+                    <% }) %>
+
+                </section>
+
+                <div id="reservacionesVacio"
+                     class="ev-vacio"
+                     <%= reservaciones.length ? 'hidden' : '' %>>
+                    <h3>No hay reservaciones para mostrar</h3>
+                    <p>Registra un evento o modifica los filtros.</p>
+                </div>
+
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- ==========================================
+     NUEVA RESERVACIÓN
+     ========================================== -->
+
+<dialog id="reservaDialog"
+        class="ev-dialog"
+        aria-labelledby="reservaTitulo">
+
+    <header class="ev-dialog-header">
+
+        <div>
+            <p class="eyebrow">REGISTRO DE EVENTOS</p>
+            <h2 id="reservaTitulo">Nueva reservación</h2>
+            <p>Selecciona los espacios y servicios del evento.</p>
+        </div>
+
+        <button type="button" class="ev-close"
+                data-cerrar-reserva
+                aria-label="Cerrar">×</button>
+
+    </header>
+
+    <form id="formReservacion"
+          action="/caja/eventos/reservar"
+          method="POST">
+
+        <div class="ev-dialog-body">
+
+            <div id="errorReserva"
+                 class="ev-alert ev-error"
+                 role="alert" hidden></div>
+
+            <!-- 1. FECHA Y HORARIO -->
+            <section class="ev-form-section">
+
+                <h3>01. Fecha, horario y asistentes</h3>
+
+                <div class="ev-form-grid ev-tres">
+
+                    <label class="ev-field">
+                        <span>Inicio del evento</span>
+                        <input type="datetime-local"
+                               name="inicio"
+                               id="inicio" required>
+                    </label>
+
+                    <label class="ev-field">
+                        <span>Finalización programada</span>
+                        <input type="datetime-local"
+                               name="fin"
+                               id="fin" required>
+                    </label>
+
+                    <label class="ev-field">
+                        <span>Número de invitados</span>
+                        <input type="number"
+                               name="cantidad_personas"
+                               id="cantidadPersonas"
+                               min="1" step="1" required>
+                    </label>
+
+                </div>
+
+                <button type="button"
+                        class="ev-btn ev-primary"
+                        id="consultarDisponibilidad">
+                    Consultar disponibilidad
+                </button>
+
+                <p id="mensajeDisponibilidad"
+                   class="ev-nota" role="status">
+                    Completa los horarios y la cantidad de invitados.
+                </p>
+
+            </section>
+
+            <!-- 2. SALÓN -->
+            <section class="ev-form-section">
+
+                <h3>02. Seleccionar salón</h3>
+
+                <div id="salonesDisponibles" class="ev-opciones">
+                    <p class="ev-nota">Consulta primero la disponibilidad.</p>
+                </div>
+
+            </section>
+
+            <!-- 3. BRINCOLINES -->
+            <section class="ev-form-section">
+
+                <div class="ev-section-heading">
+                    <h3>03. Brincolines del inventario</h3>
+                    <span id="contadorBrincolines">0 seleccionados</span>
+                </div>
+
+                <div id="brincolinesDisponibles" class="ev-opciones">
+                    <p class="ev-nota">Selecciona primero un salón.</p>
+                </div>
+
+                <p class="ev-nota">
+                    Las unidades seleccionadas se apartarán para este evento.
+                    Su renta está incluida en el precio del salón.
+                    Verifica que sus medidas sean compatibles con el espacio.
+                </p>
+
+            </section>
+
+            <!-- 4. PAQUETES -->
+            <section class="ev-form-section">
+
+                <h3>04. Paquete de alimentos</h3>
+
+                <div class="ev-paquetes">
+
+                    <% paquetes.forEach(p => { %>
+
+                        <label class="ev-paquete">
+
+                            <input type="radio"
+                                   name="paquete_id"
+                                   value="<%= p.id %>"
+                                   data-precio="<%= p.precio %>"
+                                   data-alimentos="<%= p.con_alimentos %>"
+                                   <%= Number(p.con_alimentos) === 0 ? 'checked' : '' %>
+                                   required>
+
+                            <div>
+                                <h4><%= p.nombre %></h4>
+
+                                <strong>
+                                    <%= moneda.format(Number(p.precio)) %>
+                                </strong>
+
+                                <p>
+                                    <%= Number(p.con_alimentos) === 0
+                                        ? 'Sin servicio de alimentos ni loza.'
+                                        : p.descripcion %>
+                                </p>
+
+                                <% if (Number(p.incluye_loza) === 1) { %>
+                                    <small>Incluye loza</small>
+                                <% } %>
+                            </div>
+
+                        </label>
+
+                    <% }) %>
+
+                </div>
+
+                <label class="ev-field" id="campoEntregaAlimentos" hidden>
+                    <span>Horario programado de alimentos</span>
+
+                    <input type="datetime-local"
+                           name="hora_entrega_alimentos"
+                           id="horaAlimentos" disabled>
+                </label>
+
+            </section>
+
+            <!-- 5. INFORMACIÓN DEL CLIENTE -->
+            <section class="ev-form-section">
+
+                <h3>05. Cliente y adulto responsable</h3>
+
+                <div class="ev-form-grid">
+
+                    <label class="ev-field">
+                        <span>Nombre del cliente</span>
+                        <input type="text"
+                               name="cliente_nombre"
+                               maxlength="120" required>
+                    </label>
+
+                    <label class="ev-field">
+                        <span>Teléfono del cliente</span>
+                        <input type="tel"
+                               name="cliente_telefono"
+                               maxlength="25" required>
+                    </label>
+
+                    <label class="ev-field">
+                        <span>Nombre del adulto responsable</span>
+                        <input type="text"
+                               name="responsable_nombre"
+                               maxlength="120" required>
+                    </label>
+
+                    <label class="ev-field">
+                        <span>Teléfono del responsable</span>
+                        <input type="tel"
+                               name="responsable_telefono"
+                               maxlength="25" required>
+                    </label>
+
+                    <label class="ev-field">
+                        <span>Fecha de nacimiento del responsable</span>
+                        <input type="date"
+                               name="responsable_fecha_nacimiento"
+                               required>
+                    </label>
+
+                    <div class="ev-nota">
+                        El responsable debe tener 18 años cumplidos
+                        en la fecha del evento y presentarse para abrir el salón.
+                    </div>
+
+                    <label class="ev-field ev-full">
+                        <span>Observaciones</span>
+                        <textarea name="observaciones"
+                                  maxlength="2000"
+                                  rows="3"></textarea>
+                    </label>
+
+                    <label class="ev-check ev-full">
+                        <input type="checkbox"
+                               name="reglamento_aceptado"
+                               value="1" required>
+                        El cliente acepta el reglamento del salón.
+                    </label>
+
+                </div>
+
+            </section>
+
+            <!-- 6. TOTAL -->
+            <section class="ev-form-section">
+
+                <h3>06. Resumen de la reservación</h3>
+
+                <div class="ev-resumen-precio">
+
+                    <div>
+                        <span>Renta del salón</span>
+                        <strong id="resumenRenta">$0.00</strong>
+                    </div>
+
+                    <div>
+                        <span>Paquete de alimentos</span>
+                        <strong id="resumenAlimentos">$0.00</strong>
+                    </div>
+
+                    <div>
+                        <span>Brincolines seleccionados</span>
+                        <strong>Incluidos</strong>
+                    </div>
+
+                    <div class="ev-resumen-total">
+                        <span>Total</span>
+                        <strong id="resumenTotal">$0.00</strong>
+                    </div>
+
+                    <p>
+                        El depósito de garantía se configura por separado
+                        en el apartado de pagos.
+                    </p>
+
+                </div>
+
+            </section>
+
+        </div>
+
+        <footer class="ev-dialog-footer">
+
+            <button type="button"
+                    class="ev-btn ev-secondary"
+                    data-cerrar-reserva>
+                Cancelar
+            </button>
+
+            <button type="submit"
+                    class="ev-btn ev-primary"
+                    id="guardarReservacion" disabled>
+                Registrar reservación
+            </button>
+
+        </footer>
+
+    </form>
+</dialog>
+
+</body>
+</html>

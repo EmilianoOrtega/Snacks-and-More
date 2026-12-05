@@ -1,0 +1,782 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#202826">
+
+    <title>Inventario de brincolines | Snacks & More</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/admin_brincolines.css">
+    <link rel="stylesheet" href="/css/upload_imagen.css">
+
+    <script src="/js/dashboard.js" defer></script>
+    <script src="/js/admin_brincolines.js" defer></script>
+    <script src="/js/upload_imagen.js" defer></script>
+</head>
+
+<body class="brincolines-page">
+
+<%
+    const moneda = new Intl.NumberFormat('es-MX', {
+        style: 'currency',
+        currency: 'MXN'
+    });
+
+    const medidas = valor => Number(valor).toFixed(2);
+
+    const indicadores = [
+        ['Inventario total', resumen.total, 'Unidades registradas'],
+        ['Unidades activas', resumen.activos, 'Habilitadas en el inventario'],
+        ['Disponibles ahora', resumen.disponibles_ahora, 'Sin ocupación actual'],
+        ['En mantenimiento', resumen.mantenimiento, 'Requieren atención']
+    ];
+
+    const estados = {
+        operativo: 'Operativo',
+        mantenimiento: 'Mantenimiento',
+        fuera_servicio: 'Fuera de servicio'
+    };
+
+    const camposMedidas = [
+        ['largo_m', 'Largo (m)'],
+        ['ancho_m', 'Ancho (m)'],
+        ['alto_m', 'Alto (m)']
+    ];
+
+    const camposEspacio = [
+        ['espacio_minimo_largo_m', 'Largo libre (m)'],
+        ['espacio_minimo_ancho_m', 'Ancho libre (m)']
+    ];
+%>
+
+<div class="app-layout">
+
+    <%- include('partials/admin_sidebar', {
+        usuario,
+        paginaActiva: 'brincolines'
+    }) %>
+
+    <div class="workspace">
+
+        <!-- BARRA SUPERIOR -->
+        <header class="topbar">
+
+            <button type="button"
+                    id="menuToggle"
+                    class="menu-toggle"
+                    aria-label="Abrir menú"
+                    aria-controls="sidebar"
+                    aria-expanded="false">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+
+            <div class="topbar-path">
+                <span>Eventos y brincolines</span>
+                <span class="path-divider">/</span>
+                <strong>Inventario de brincolines</strong>
+            </div>
+
+            <div class="topbar-right">
+                <span class="topbar-dot"></span>
+                <span>Administración</span>
+            </div>
+
+        </header>
+
+        <main class="content">
+            <div class="content-inner">
+
+                <!-- ENCABEZADO -->
+                <div class="page-heading brin-heading">
+
+                    <div>
+                        <p class="eyebrow">EVENTOS Y BRINCOLINES</p>
+                        <h1>Inventario de brincolines</h1>
+                        <p class="page-subtitle">
+                            Administra las unidades físicas, precios y disponibilidad.
+                        </p>
+                    </div>
+
+                    <button type="button"
+                            id="nuevoBrincolin"
+                            class="brin-btn brin-primary">
+                        <span class="brin-plus">+</span>
+                        Nuevo brincolín
+                    </button>
+
+                </div>
+
+                <!-- MENSAJES -->
+                <% if (mensaje || error) { %>
+
+                    <div class="brin-alert <%= error ? 'is-error' : '' %>"
+                         role="status">
+
+                        <span><%= error || mensaje %></span>
+
+                        <button type="button"
+                                id="cerrarMensajeBrin"
+                                aria-label="Cerrar mensaje">×</button>
+
+                    </div>
+
+                <% } %>
+
+                <!-- INDICADORES -->
+                <section class="brin-resumen">
+
+                    <% indicadores.forEach((item, indice) => { %>
+
+                        <article class="brin-stat">
+
+                            <div class="brin-stat-top">
+                                <span><%= item[0] %></span>
+                                <small>0<%= indice + 1 %></small>
+                            </div>
+
+                            <strong><%= item[1] %></strong>
+                            <p><%= item[2] %></p>
+
+                        </article>
+
+                    <% }) %>
+
+                </section>
+
+                <!-- FILTROS -->
+                <section class="brin-filtros">
+
+                    <div class="brin-filtro-header">
+
+                        <div>
+                            <h2>Unidades registradas</h2>
+                            <p>
+                                <span id="cantidadBrincolines">
+                                    <%= brincolines.length %>
+                                </span>
+                                de <%= brincolines.length %> unidades
+                            </p>
+                        </div>
+
+                        <a href="/caja/brincolines"
+                           class="brin-btn brin-secondary">
+                            Ver rentas ↗
+                        </a>
+
+                    </div>
+
+                    <div class="brin-busqueda">
+
+                        <label class="brin-search">
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.7"
+                                 stroke-linecap="round"
+                                 aria-hidden="true">
+                                <circle cx="10.5" cy="10.5" r="6.5"/>
+                                <path d="m16 16 4 4"/>
+                            </svg>
+
+                            <input type="search"
+                                   id="buscarBrincolin"
+                                   placeholder="Buscar por nombre o código..."
+                                   aria-label="Buscar brincolín">
+                        </label>
+
+                        <select id="filtroTipoBrin"
+                                aria-label="Filtrar tamaño">
+                            <option value="todos">Todos los tamaños</option>
+                            <option value="chico">Chico</option>
+                            <option value="mediano">Mediano</option>
+                            <option value="grande">Grande</option>
+                        </select>
+
+                        <select id="filtroEstadoBrin"
+                                aria-label="Filtrar estado físico">
+                            <option value="todos">Todos los estados físicos</option>
+                            <option value="operativo">Operativos</option>
+                            <option value="mantenimiento">Mantenimiento</option>
+                            <option value="fuera_servicio">Fuera de servicio</option>
+                        </select>
+
+                        <select id="filtroActivoBrin"
+                                aria-label="Filtrar activación">
+                            <option value="todos">Todas las unidades</option>
+                            <option value="1">Activas</option>
+                            <option value="0">Inactivas</option>
+                            <option value="disponible">Disponibles ahora</option>
+                        </select>
+
+                    </div>
+
+                    <p class="brin-nota-filtros">
+                        La disponibilidad mostrada corresponde al momento
+                        de cargar esta página. Para fechas futuras, consulta
+                        el módulo de reservaciones o rentas.
+                    </p>
+
+                </section>
+
+                <!-- INVENTARIO -->
+                <section class="brincolines-grid">
+
+                    <% brincolines.forEach(b => { %>
+
+                        <%
+                            const activo = Number(b.activo) === 1;
+                            const enUso = Number(b.ocupaciones_en_uso) > 0;
+                            const porLiberar = Number(b.pendientes_liberacion) > 0;
+                            const reservado = Number(b.reservas_actuales) > 0;
+
+                            const disponible =
+                                activo &&
+                                b.estado_fisico === 'operativo' &&
+                                !enUso && !porLiberar && !reservado;
+
+                            let estadoTexto = 'Disponible ahora';
+                            let estadoClase = 'disponible';
+
+                            if (enUso) {
+                                estadoTexto = 'En uso';
+                                estadoClase = 'ocupado';
+                            } else if (porLiberar) {
+                                estadoTexto = 'En evento / por liberar';
+                                estadoClase = 'ocupado';
+                            } else if (!activo) {
+                                estadoTexto = 'Inactivo';
+                                estadoClase = 'inactivo';
+                            } else if (b.estado_fisico === 'mantenimiento') {
+                                estadoTexto = 'Mantenimiento';
+                                estadoClase = 'mantenimiento';
+                            } else if (b.estado_fisico === 'fuera_servicio') {
+                                estadoTexto = 'Fuera de servicio';
+                                estadoClase = 'ocupado';
+                            } else if (reservado) {
+                                estadoTexto = 'Reservado ahora';
+                                estadoClase = 'mantenimiento';
+                            }
+
+                            const imagenValida =
+                                typeof b.imagen === 'string' &&
+                                b.imagen.startsWith('/img/') &&
+                                !b.imagen.includes('..') &&
+                                !b.imagen.includes('\\');
+
+                            const datos = {
+                                id: b.id,
+                                codigo: b.codigo,
+                                nombre: b.nombre,
+                                tipo: b.tipo,
+                                descripcion: b.descripcion || '',
+                                largo_m: b.largo_m,
+                                ancho_m: b.ancho_m,
+                                alto_m: b.alto_m,
+                                espacio_minimo_largo_m: b.espacio_minimo_largo_m,
+                                espacio_minimo_ancho_m: b.espacio_minimo_ancho_m,
+                                requiere_electricidad: b.requiere_electricidad,
+                                precio_renta: b.precio_renta,
+                                deposito_garantia: b.deposito_garantia,
+                                estado_fisico: b.estado_fisico
+                            };
+                        %>
+
+                        <article class="brincolin-card"
+                                 data-nombre="<%= b.nombre %>"
+                                 data-codigo="<%= b.codigo %>"
+                                 data-tipo="<%= b.tipo %>"
+                                 data-estado="<%= b.estado_fisico %>"
+                                 data-activo="<%= Number(b.activo) %>"
+                                 data-disponible="<%= disponible ? '1' : '0' %>">
+
+                            <!-- FOTOGRAFÍA -->
+                            <div class="brincolin-imagen">
+
+                                <div class="brin-placeholder">
+                                    <svg viewBox="0 0 64 64"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.7"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round"
+                                         aria-hidden="true">
+
+                                        <path d="M8 53V23l7-12 7 12h20l7-12 7 12v30z"/>
+                                        <path d="M8 28h48M8 44h48"/>
+                                        <path d="M24 53V36h16v17"/>
+
+                                    </svg>
+
+                                    <small>Sin fotografía</small>
+                                </div>
+
+                                <% if (imagenValida) { %>
+                                    <img src="<%= b.imagen %>"
+                                         alt="<%= b.nombre %>"
+                                         loading="lazy">
+                                <% } %>
+
+                                <span class="brin-estado <%= estadoClase %>">
+                                    <i></i>
+                                    <%= estadoTexto %>
+                                </span>
+
+                            </div>
+
+                            <!-- INFORMACIÓN -->
+                            <div class="brin-body">
+
+                                <div class="brin-identidad">
+                                    <span><%= b.codigo %></span>
+                                    <span><%= b.tipo %></span>
+                                </div>
+
+                                <h3><%= b.nombre %></h3>
+
+                                <div class="brin-precio">
+                                    <strong>
+                                        <%= moneda.format(Number(b.precio_renta)) %>
+                                    </strong>
+                                    <small>Por renta</small>
+                                </div>
+
+                                <div class="brin-detalles">
+
+                                    <div class="brin-detalle">
+                                        <span>Dimensiones</span>
+                                        <strong>
+                                            <%= medidas(b.largo_m) %> ×
+                                            <%= medidas(b.ancho_m) %> ×
+                                            <%= medidas(b.alto_m) %> m
+                                        </strong>
+                                    </div>
+
+                                    <div class="brin-detalle">
+                                        <span>Espacio mínimo</span>
+                                        <strong>
+                                            <%= medidas(b.espacio_minimo_largo_m) %> ×
+                                            <%= medidas(b.espacio_minimo_ancho_m) %> m
+                                        </strong>
+                                    </div>
+
+                                    <div class="brin-detalle">
+                                        <span>Electricidad</span>
+                                        <strong>
+                                            <%= Number(b.requiere_electricidad) === 1
+                                                ? 'Requerida' : 'No requerida' %>
+                                        </strong>
+                                    </div>
+
+                                    <div class="brin-detalle">
+                                        <span>Depósito de garantía</span>
+                                        <strong>
+                                            <%= moneda.format(Number(b.deposito_garantia)) %>
+                                        </strong>
+                                    </div>
+
+                                    <div class="brin-detalle">
+                                        <span>Estado físico</span>
+                                        <strong>
+                                            <%= estados[b.estado_fisico] %>
+                                        </strong>
+                                    </div>
+
+                                    <div class="brin-detalle">
+                                        <span>Registro</span>
+                                        <strong>
+                                            <%= activo ? 'Activo' : 'Inactivo' %>
+                                        </strong>
+                                    </div>
+
+                                    <div class="brin-detalle">
+                                        <span>Reservas vigentes/futuras</span>
+                                        <strong>
+                                            <%= b.reservas_vigentes %>
+                                        </strong>
+                                    </div>
+
+                                </div>
+
+                                <% if (b.descripcion) { %>
+                                    <p class="brin-descripcion">
+                                        <%= b.descripcion %>
+                                    </p>
+                                <% } %>
+
+                                <!-- ACCIONES -->
+                                <div class="brin-acciones">
+
+                                    <button type="button"
+                                            class="brin-btn brin-primary"
+                                            data-editar-brin="<%= JSON.stringify(datos) %>">
+
+                                        <svg viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.7"
+                                             stroke-linejoin="round"
+                                             aria-hidden="true">
+                                            <path d="m15 5 4 4M4 16 16 4a2.8 2.8 0 0 1 4 4L8 20H4z"/>
+                                        </svg>
+
+                                        Editar brincolín
+
+                                    </button>
+
+                                    <button type="button"
+                                            class="imagen-accion brin-imagen-accion"
+                                            data-gestionar-imagen
+                                            data-tipo="brincolines"
+                                            data-id="<%= b.id %>"
+                                            data-nombre="<%= b.nombre %>"
+                                            data-imagen="<%= b.imagen || '' %>">
+
+                                        <svg viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.7"
+                                             stroke-linejoin="round"
+                                             aria-hidden="true">
+                                            <rect x="3" y="3" width="18" height="18" rx="3"/>
+                                            <circle cx="8" cy="8" r="2"/>
+                                            <path d="m3 17 5-5 4 4 4-6 5 7"/>
+                                        </svg>
+
+                                        Administrar imagen
+
+                                    </button>
+
+                                    <button type="button"
+                                            class="brin-btn brin-estado-btn <%= activo ? 'desactivar' : 'activar' %>"
+                                            data-cambiar-brin="<%= b.id %>"
+                                            data-nombre="<%= b.nombre %>"
+                                            data-activo="<%= activo ? '0' : '1' %>">
+
+                                        <%= activo
+                                            ? 'Desactivar brincolín'
+                                            : 'Activar brincolín' %>
+
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                        </article>
+
+                    <% }) %>
+
+                </section>
+
+                <div id="brincolinesVacio"
+                     class="brin-vacio"
+                     <%= brincolines.length ? 'hidden' : '' %>>
+
+                    <h3>No hay brincolines para mostrar</h3>
+
+                    <p>
+                        Registra una unidad o modifica los filtros.
+                    </p>
+
+                </div>
+
+            </div>
+        </main>
+
+    </div>
+</div>
+
+<!-- ==========================================
+     VENTANA DE REGISTRO Y EDICIÓN
+     ========================================== -->
+
+<dialog id="brincolinDialog"
+        class="brin-dialog"
+        aria-labelledby="tituloBrincolin">
+
+    <header class="brin-dialog-header">
+
+        <div>
+            <p class="eyebrow">INVENTARIO</p>
+            <h2 id="tituloBrincolin">Nuevo brincolín</h2>
+            <p>Configura las características de la unidad física.</p>
+        </div>
+
+        <button type="button"
+                class="brin-close"
+                data-cerrar-brin
+                aria-label="Cerrar">×</button>
+
+    </header>
+
+    <form id="formBrincolin"
+          action="/admin/brincolines/nuevo"
+          method="POST">
+
+        <div class="brin-dialog-body">
+
+            <div id="errorBrincolin"
+                 class="brin-form-error"
+                 role="alert"
+                 hidden></div>
+
+            <!-- INFORMACIÓN GENERAL -->
+            <section class="brin-form-section">
+
+                <h3>01. Información general</h3>
+
+                <div class="brin-form-grid">
+
+                    <label class="brin-field">
+                        <span>Código de inventario</span>
+
+                        <input type="text"
+                               name="codigo"
+                               minlength="2"
+                               maxlength="30"
+                               pattern="[A-Za-z0-9_\-]+"
+                               placeholder="BRI-001"
+                               required>
+
+                        <small>Cada unidad debe tener un código único.</small>
+                    </label>
+
+                    <label class="brin-field">
+                        <span>Tamaño</span>
+
+                        <select name="tipo" required>
+                            <option value="">Seleccionar tamaño</option>
+                            <option value="chico">Chico</option>
+                            <option value="mediano">Mediano</option>
+                            <option value="grande">Grande</option>
+                        </select>
+                    </label>
+
+                    <label class="brin-field brin-full">
+                        <span>Nombre del brincolín</span>
+
+                        <input type="text"
+                               name="nombre"
+                               maxlength="120"
+                               placeholder="Ej. Castillo inflable azul"
+                               required>
+                    </label>
+
+                </div>
+            </section>
+
+            <!-- MEDIDAS -->
+            <section class="brin-form-section">
+
+                <h3>02. Dimensiones del brincolín</h3>
+
+                <div class="brin-form-grid brin-three">
+
+                    <% camposMedidas.forEach(([nombre, etiqueta]) => { %>
+
+                        <label class="brin-field">
+                            <span><%= etiqueta %></span>
+
+                            <input type="number"
+                                   name="<%= nombre %>"
+                                   min="0.01"
+                                   max="9999.99"
+                                   step="0.01"
+                                   required>
+                        </label>
+
+                    <% }) %>
+
+                </div>
+
+            </section>
+
+            <!-- ESPACIO DE INSTALACIÓN -->
+            <section class="brin-form-section">
+
+                <h3>03. Requisitos de instalación</h3>
+
+                <div class="brin-form-grid">
+
+                    <% camposEspacio.forEach(([nombre, etiqueta]) => { %>
+
+                        <label class="brin-field">
+                            <span><%= etiqueta %></span>
+
+                            <input type="number"
+                                   name="<%= nombre %>"
+                                   min="0.01"
+                                   max="9999.99"
+                                   step="0.01"
+                                   required>
+                        </label>
+
+                    <% }) %>
+
+                    <div class="brin-info brin-full">
+                        Registra el espacio total necesario para instalar
+                        el brincolín, incluyendo el margen de seguridad.
+                    </div>
+
+                    <label class="brin-field brin-full">
+                        <span>¿Requiere electricidad?</span>
+
+                        <select name="requiere_electricidad" required>
+                            <option value="1">Sí, requiere electricidad</option>
+                            <option value="0">No requiere electricidad</option>
+                        </select>
+                    </label>
+
+                </div>
+            </section>
+
+            <!-- PRECIOS -->
+            <section class="brin-form-section">
+
+                <h3>04. Precios y garantía</h3>
+
+                <div class="brin-form-grid">
+
+                    <label class="brin-field">
+                        <span>Precio de renta ($)</span>
+
+                        <input type="number"
+                               name="precio_renta"
+                               min="0"
+                               max="99999999.99"
+                               step="0.01"
+                               required>
+                    </label>
+
+                    <label class="brin-field">
+                        <span>Depósito de garantía ($)</span>
+
+                        <input type="number"
+                               name="deposito_garantia"
+                               min="0"
+                               max="99999999.99"
+                               step="0.01"
+                               required>
+                    </label>
+
+                </div>
+            </section>
+
+            <!-- ESTADO Y DESCRIPCIÓN -->
+            <section class="brin-form-section">
+
+                <h3>05. Estado y descripción</h3>
+
+                <div class="brin-form-grid">
+
+                    <label class="brin-field brin-full">
+                        <span>Estado físico</span>
+
+                        <select name="estado_fisico" required>
+
+                            <% Object.entries(estados).forEach(([valor, etiqueta]) => { %>
+                                <option value="<%= valor %>">
+                                    <%= etiqueta %>
+                                </option>
+                            <% }) %>
+
+                        </select>
+                    </label>
+
+                    <label class="brin-field brin-full">
+                        <span>Descripción</span>
+
+                        <textarea name="descripcion"
+                                  maxlength="500"
+                                  rows="3"
+                                  placeholder="Colores, temática y características"></textarea>
+
+                        <small class="brin-contador">
+                            <span id="contadorDescripcionBrin">0</span>/500
+                        </small>
+                    </label>
+
+                </div>
+            </section>
+
+        </div>
+
+        <footer class="brin-dialog-footer">
+
+            <button type="button"
+                    class="brin-btn brin-secondary"
+                    data-cerrar-brin>
+                Cancelar
+            </button>
+
+            <button type="submit"
+                    class="brin-btn brin-primary"
+                    id="guardarBrincolin">
+                Guardar brincolín
+            </button>
+
+        </footer>
+    </form>
+</dialog>
+
+<!-- ==========================================
+     CONFIRMAR ACTIVACIÓN O DESACTIVACIÓN
+     ========================================== -->
+
+<dialog id="estadoBrinDialog"
+        class="brin-dialog brin-dialog-small"
+        aria-labelledby="tituloEstadoBrin">
+
+    <form id="formEstadoBrin" method="POST">
+
+        <div class="brin-dialog-body">
+
+            <p class="eyebrow">GESTIÓN DEL INVENTARIO</p>
+
+            <h2 id="tituloEstadoBrin">Cambiar estado</h2>
+
+            <p id="textoEstadoBrin"
+               class="brin-dialog-texto"></p>
+
+            <input type="hidden" name="activo">
+
+            <div id="errorEstadoBrin"
+                 class="brin-form-error"
+                 role="alert"
+                 hidden></div>
+
+        </div>
+
+        <footer class="brin-dialog-footer">
+
+            <button type="button"
+                    class="brin-btn brin-secondary"
+                    data-cerrar-brin
+                    autofocus>
+                Volver
+            </button>
+
+            <button type="submit"
+                    class="brin-btn brin-primary"
+                    id="confirmarEstadoBrin">
+                Confirmar
+            </button>
+
+        </footer>
+    </form>
+</dialog>
+
+<!-- GESTOR COMPARTIDO DE IMÁGENES -->
+<%- include('partials/upload_imagen') %>
+
+</body>
+</html>

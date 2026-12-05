@@ -1,0 +1,986 @@
+
+/* ==========================================
+   SNACKS & MORE
+   LOGIN — DISEÑO MINIMALISTA
+   ========================================== */
+
+:root {
+    --color-dark: #202826;
+    --color-dark-soft: #303936;
+
+    --color-surface: #fbfaf7;
+    --color-background: #efeee9;
+
+    --color-white: #ffffff;
+    --color-text: #252d29;
+    --color-muted: #7a817b;
+
+    --color-accent: #d6ba85;
+    --color-accent-light: #e8d8b7;
+
+    --color-border: #e1e3df;
+    --color-error: #b54848;
+
+    --radius-large: 24px;
+    --radius-medium: 13px;
+
+    --shadow-main:
+        0 28px 80px rgba(24, 34, 29, 0.11);
+
+    --transition:
+        0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ==========================================
+   RESET
+   ========================================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    min-height: 100%;
+}
+
+body {
+    min-height: 100vh;
+    min-height: 100svh;
+
+    font-family: "DM Sans", sans-serif;
+
+    color: var(--color-text);
+
+    background:
+        radial-gradient(
+            circle at 12% 12%,
+            rgba(214, 186, 133, 0.15),
+            transparent 32%
+        ),
+        radial-gradient(
+            circle at 90% 88%,
+            rgba(112, 135, 124, 0.10),
+            transparent 35%
+        ),
+        var(--color-background);
+
+    -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+img {
+    display: block;
+    max-width: 100%;
+}
+
+button:focus-visible,
+input:focus-visible {
+    outline: 3px solid rgba(214, 186, 133, 0.55);
+    outline-offset: 3px;
+}
+
+/* ==========================================
+   CONTENEDOR PRINCIPAL
+   ========================================== */
+
+.login-page {
+    min-height: 100vh;
+    min-height: 100svh;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 32px;
+}
+
+.login-shell {
+    width: 100%;
+    max-width: 1120px;
+    min-height: 680px;
+
+    display: grid;
+    grid-template-columns: 1.03fr 0.97fr;
+
+    background: var(--color-surface);
+
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    border-radius: var(--radius-large);
+
+    box-shadow: var(--shadow-main);
+
+    overflow: hidden;
+
+    animation: shell-appear 0.7s ease both;
+}
+
+/* ==========================================
+   PANEL IZQUIERDO
+   ========================================== */
+
+.brand-panel {
+    position: relative;
+    isolation: isolate;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+
+    min-height: 680px;
+
+    padding: 42px 46px;
+
+    overflow: hidden;
+
+    background:
+        linear-gradient(
+            145deg,
+            #26312c 0%,
+            #202826 48%,
+            #171f1c 100%
+        );
+
+    color: var(--color-white);
+}
+
+.brand-glow {
+    position: absolute;
+
+    width: 440px;
+    height: 440px;
+
+    top: 26%;
+    right: -190px;
+
+    border-radius: 50%;
+
+    background: radial-gradient(
+        circle,
+        rgba(214, 186, 133, 0.17),
+        rgba(214, 186, 133, 0.03) 44%,
+        transparent 70%
+    );
+
+    filter: blur(12px);
+
+    pointer-events: none;
+
+    animation: glow-drift 9s ease-in-out infinite alternate;
+}
+
+.brand-orbit {
+    position: absolute;
+
+    border: 1px solid rgba(228, 214, 185, 0.10);
+    border-radius: 50%;
+
+    pointer-events: none;
+}
+
+.brand-orbit-one {
+    width: 540px;
+    height: 540px;
+
+    top: 26%;
+    right: -270px;
+}
+
+.brand-orbit-two {
+    width: 370px;
+    height: 370px;
+
+    top: 39%;
+    right: -185px;
+
+    border-color: rgba(228, 214, 185, 0.07);
+}
+
+/* ==========================================
+   LOGOTIPO Y MARCA
+   ========================================== */
+
+.brand-header {
+    position: relative;
+    z-index: 1;
+
+    display: flex;
+    align-items: center;
+
+    gap: 14px;
+
+    animation: fade-up 0.7s 0.12s both;
+}
+
+.brand-logo {
+    width: 54px;
+    height: 54px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    overflow: hidden;
+
+    background: white;
+
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 13px;
+}
+
+.brand-logo img {
+    width: 100%;
+    height: 100%;
+
+    object-fit: contain;
+}
+
+.brand-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.brand-name {
+    font-family: "Manrope", sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+}
+
+.brand-subtitle {
+    font-size: 10px;
+    font-weight: 600;
+
+    letter-spacing: 2px;
+    text-transform: uppercase;
+
+    color: #aebbb3;
+}
+
+/* ==========================================
+   MENSAJE PRINCIPAL
+   ========================================== */
+
+.brand-content {
+    position: relative;
+    z-index: 1;
+
+    max-width: 440px;
+
+    animation: fade-up 0.9s 0.2s both;
+}
+
+.brand-label {
+    display: inline-flex;
+    align-items: center;
+
+    gap: 10px;
+
+    margin-bottom: 27px;
+
+    font-size: 10px;
+    font-weight: 700;
+
+    letter-spacing: 2.1px;
+
+    color: var(--color-accent-light);
+}
+
+.brand-label-dot {
+    width: 7px;
+    height: 7px;
+
+    border-radius: 50%;
+
+    background: var(--color-accent);
+
+    box-shadow:
+        0 0 0 5px rgba(214, 186, 133, 0.10);
+}
+
+.brand-title {
+    font-family: "Manrope", sans-serif;
+
+    font-size: clamp(36px, 4vw, 53px);
+    font-weight: 700;
+
+    line-height: 1.19;
+    letter-spacing: -2.5px;
+
+    margin-bottom: 23px;
+}
+
+.brand-title span {
+    display: block;
+
+    color: var(--color-accent);
+}
+
+.brand-description {
+    max-width: 365px;
+
+    font-size: 14px;
+    line-height: 1.85;
+
+    color: #b9c5bd;
+}
+
+/* ==========================================
+   FUNCIONES DEL SISTEMA
+   ========================================== */
+
+.brand-features {
+    display: flex;
+    flex-direction: column;
+
+    gap: 17px;
+
+    margin-top: 47px;
+}
+
+.feature-line {
+    display: flex;
+    align-items: center;
+
+    gap: 15px;
+
+    font-size: 13px;
+
+    color: #d8dfda;
+}
+
+.feature-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 31px;
+    height: 31px;
+
+    border: 1px solid rgba(214, 186, 133, 0.20);
+    border-radius: 9px;
+
+    background: rgba(255, 255, 255, 0.035);
+
+    font-size: 10px;
+    font-weight: 700;
+
+    color: var(--color-accent);
+}
+
+.brand-footer {
+    position: relative;
+    z-index: 1;
+
+    display: flex;
+    align-items: center;
+
+    gap: 12px;
+
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+
+    color: #819088;
+}
+
+.footer-line {
+    width: 25px;
+    height: 1px;
+
+    background: rgba(214, 186, 133, 0.45);
+}
+
+/* ==========================================
+   PANEL DERECHO
+   ========================================== */
+
+.form-panel {
+    position: relative;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    padding: 65px clamp(35px, 5vw, 76px);
+}
+
+.form-panel-inner {
+    width: 100%;
+    max-width: 390px;
+
+    margin: 0 auto;
+
+    animation: fade-up 0.8s 0.25s both;
+}
+
+/* ==========================================
+   CABECERA DEL FORMULARIO
+   ========================================== */
+
+.form-header {
+    margin-bottom: 37px;
+}
+
+.eyebrow {
+    margin-bottom: 17px;
+
+    font-size: 10px;
+    font-weight: 800;
+
+    letter-spacing: 2.2px;
+
+    color: #a17f4d;
+}
+
+.form-header h2 {
+    margin-bottom: 12px;
+
+    font-family: "Manrope", sans-serif;
+    font-size: clamp(25px, 3vw, 32px);
+    font-weight: 800;
+
+    letter-spacing: -1.5px;
+    line-height: 1.25;
+
+    color: var(--color-text);
+}
+
+.form-header p {
+    max-width: 335px;
+
+    font-size: 13px;
+    line-height: 1.8;
+
+    color: var(--color-muted);
+}
+
+/* ==========================================
+   ALERTAS
+   ========================================== */
+
+.login-alert {
+    display: flex;
+    align-items: flex-start;
+
+    gap: 11px;
+
+    margin-bottom: 22px;
+    padding: 13px 14px;
+
+    border: 1px solid #f0cbcb;
+    border-radius: 11px;
+
+    background: #fff3f1;
+
+    font-size: 12px;
+    line-height: 1.6;
+
+    color: #963f3f;
+
+    animation: fade-up 0.35s ease both;
+}
+
+.alert-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    width: 19px;
+    height: 19px;
+
+    border-radius: 50%;
+
+    background: #c45959;
+    color: white;
+
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* ==========================================
+   FORMULARIO
+   ========================================== */
+
+.login-form {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group {
+    margin-bottom: 21px;
+}
+
+.form-group label {
+    display: inline-block;
+
+    margin-bottom: 10px;
+
+    font-size: 12px;
+    font-weight: 700;
+
+    color: #414a43;
+}
+
+.label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.input-container {
+    position: relative;
+
+    display: flex;
+    align-items: center;
+
+    height: 54px;
+
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-medium);
+
+    background: white;
+
+    transition:
+        border-color var(--transition),
+        box-shadow var(--transition),
+        transform var(--transition);
+}
+
+.input-container:hover {
+    border-color: #bcc3bc;
+}
+
+.input-container:focus-within {
+    border-color: #8a9d8f;
+
+    box-shadow:
+        0 0 0 4px rgba(100, 127, 108, 0.10);
+
+    transform: translateY(-1px);
+}
+
+.input-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 50px;
+    flex-shrink: 0;
+
+    color: #929b94;
+
+    transition: color var(--transition);
+}
+
+.input-container:focus-within .input-icon {
+    color: var(--color-dark);
+}
+
+.input-container input {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+
+    padding: 0 15px 0 0;
+
+    border: none;
+    outline: none;
+
+    border-radius: var(--radius-medium);
+
+    background: transparent;
+
+    font-size: 13px;
+    font-weight: 500;
+
+    color: var(--color-text);
+}
+
+.input-container input::placeholder {
+    color: #a4aaa4;
+    font-weight: 400;
+}
+
+.input-container input:focus-visible {
+    outline: none;
+}
+
+.password-container input {
+    padding-right: 4px;
+}
+
+/* ==========================================
+   MOSTRAR / OCULTAR CONTRASEÑA
+   ========================================== */
+
+.password-toggle {
+    flex-shrink: 0;
+
+    height: 38px;
+
+    margin-right: 8px;
+    padding: 0 10px;
+
+    border: none;
+    border-radius: 8px;
+
+    background: transparent;
+
+    font-size: 11px;
+    font-weight: 700;
+
+    color: #7b857d;
+
+    transition:
+        background var(--transition),
+        color var(--transition);
+}
+
+.password-toggle:hover {
+    background: #f2f4f0;
+    color: var(--color-dark);
+}
+
+/* ==========================================
+   BOTÓN DE INICIO DE SESIÓN
+   ========================================== */
+
+.login-button {
+    position: relative;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 12px;
+
+    width: 100%;
+    min-height: 55px;
+
+    margin-top: 12px;
+    padding: 14px 22px;
+
+    overflow: hidden;
+
+    border: 1px solid var(--color-dark);
+    border-radius: 13px;
+
+    background: var(--color-dark);
+
+    color: white;
+
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+
+    transition:
+        background var(--transition),
+        transform var(--transition),
+        box-shadow var(--transition);
+}
+
+.login-button:hover {
+    background: #35443b;
+
+    box-shadow:
+        0 12px 25px rgba(32, 40, 38, 0.16);
+
+    transform: translateY(-2px);
+}
+
+.login-button:active {
+    transform: translateY(0);
+    box-shadow: none;
+}
+
+.login-button:disabled {
+    cursor: wait;
+    opacity: 0.85;
+}
+
+.button-arrow {
+    display: flex;
+    align-items: center;
+
+    transition: transform var(--transition);
+}
+
+.login-button:hover .button-arrow {
+    transform: translateX(4px);
+}
+
+.button-loader {
+    display: none;
+
+    width: 17px;
+    height: 17px;
+
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: white;
+    border-radius: 50%;
+
+    animation: spinner 0.8s linear infinite;
+}
+
+.login-button.is-loading .button-arrow {
+    display: none;
+}
+
+.login-button.is-loading .button-loader {
+    display: block;
+}
+
+/* ==========================================
+   NOTA DE ACCESO
+   ========================================== */
+
+.access-info {
+    display: flex;
+    align-items: flex-start;
+
+    gap: 12px;
+
+    margin-top: 31px;
+    padding-top: 22px;
+
+    border-top: 1px solid #ebede8;
+}
+
+.access-info-icon {
+    display: inline-flex;
+
+    flex-shrink: 0;
+
+    color: #84968a;
+}
+
+.access-info p {
+    max-width: 330px;
+
+    font-size: 11px;
+    line-height: 1.75;
+
+    color: #8c948d;
+}
+
+.form-footer {
+    position: absolute;
+
+    right: clamp(35px, 5vw, 76px);
+    bottom: 32px;
+    left: clamp(35px, 5vw, 76px);
+
+    display: flex;
+    justify-content: space-between;
+
+    gap: 10px;
+
+    font-size: 10px;
+
+    color: #a0a6a0;
+}
+
+/* ==========================================
+   ANIMACIONES
+   ========================================== */
+
+@keyframes shell-appear {
+    from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.99);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes fade-up {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes glow-drift {
+    from {
+        transform: translate(-25px, 20px);
+    }
+
+    to {
+        transform: translate(15px, -25px);
+    }
+}
+
+@keyframes spinner {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ==========================================
+   TABLETS
+   ========================================== */
+
+@media (max-width: 900px) {
+    .login-shell {
+        grid-template-columns: 0.9fr 1.1fr;
+    }
+
+    .brand-panel {
+        padding: 35px 30px;
+    }
+
+    .brand-title {
+        font-size: 37px;
+    }
+
+    .form-panel {
+        padding: 65px 35px;
+    }
+
+    .form-footer {
+        left: 35px;
+        right: 35px;
+    }
+}
+
+/* ==========================================
+   CELULARES
+   ========================================== */
+
+@media (max-width: 700px) {
+    .login-page {
+        padding: 16px;
+        align-items: flex-start;
+    }
+
+    .login-shell {
+        max-width: 480px;
+        min-height: auto;
+
+        grid-template-columns: 1fr;
+
+        border-radius: 18px;
+    }
+
+    .brand-panel {
+        min-height: 215px;
+
+        padding: 25px 27px;
+
+        gap: 22px;
+    }
+
+    .brand-header {
+        gap: 11px;
+    }
+
+    .brand-logo {
+        width: 43px;
+        height: 43px;
+    }
+
+    .brand-name {
+        font-size: 13px;
+    }
+
+    .brand-subtitle {
+        font-size: 8px;
+    }
+
+    .brand-label {
+        margin-bottom: 11px;
+        font-size: 9px;
+    }
+
+    .brand-title {
+        margin-bottom: 0;
+
+        font-size: 27px;
+        letter-spacing: -1.2px;
+    }
+
+    .brand-description,
+    .brand-features,
+    .brand-footer {
+        display: none;
+    }
+
+    .brand-glow {
+        top: -80px;
+    }
+
+    .form-panel {
+        padding: 34px 27px 24px;
+    }
+
+    .form-header {
+        margin-bottom: 25px;
+    }
+
+    .form-header h2 {
+        font-size: 25px;
+    }
+
+    .form-footer {
+        position: static;
+
+        margin-top: 32px;
+        padding-top: 16px;
+
+        border-top: 1px solid #ebede8;
+    }
+}
+
+@media (max-width: 380px) {
+    .login-page {
+        padding: 10px;
+    }
+
+    .brand-panel,
+    .form-panel {
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+
+    .form-footer {
+        flex-wrap: wrap;
+    }
+}
+
+/* ==========================================
+   ACCESIBILIDAD
+   ========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

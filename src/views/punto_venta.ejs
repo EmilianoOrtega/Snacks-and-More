@@ -1,0 +1,662 @@
+
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <meta name="theme-color" content="#202826">
+
+    <title>Punto de venta | Snacks & More</title>
+
+    <link rel="preconnect"
+          href="https://fonts.googleapis.com">
+
+    <link rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <link rel="stylesheet"
+          href="/css/punto_venta.css">
+</head>
+
+<body>
+
+    <!-- ENCABEZADO -->
+
+    <header class="encabezado">
+
+        <a href="/" class="marca">
+
+            <img src="/img/logo.jpg"
+                 alt="Snacks & More"
+                 onerror="this.style.display='none'">
+
+            <div>
+                <h1>Snacks & More</h1>
+                <p>PUNTO DE VENTA</p>
+            </div>
+
+        </a>
+
+        <nav class="pos-navegacion">
+
+            <a href="/caja/nueva-orden" class="activo">
+                Restaurante
+            </a>
+
+            <a href="/caja/eventos">
+                Eventos
+            </a>
+
+            <a href="/caja/brincolines">
+                Brincolines
+            </a>
+
+            <a href="/caja/turno">
+                Mi caja
+            </a>
+
+        </nav>
+
+        <div class="usuario">
+
+            <% if (usuario.rol === 'cajero') { %>
+
+                <span class="estado-turno">
+                    <i></i> Caja abierta
+                </span>
+
+            <% } %>
+
+            <div class="usuario-datos">
+
+                <strong>
+                    <%= usuario.nombre %>
+                    <%= usuario.apellido %>
+                </strong>
+
+                <small>
+                    <%= usuario.rol === 'admin'
+                        ? 'Administrador'
+                        : 'Cajero' %>
+                </small>
+
+            </div>
+
+            <a href="/">Panel ↗</a>
+
+        </div>
+
+    </header>
+
+    <div class="pos-layout">
+
+        <!-- CATÁLOGO -->
+
+        <main class="zona-productos">
+
+            <div class="titulo-seccion">
+
+                <p class="eyebrow">RESTAURANTE / NUEVA ORDEN</p>
+
+                <h2>¿Qué vamos a ordenar?</h2>
+
+                <p>Selecciona los productos del cliente.</p>
+
+            </div>
+
+            <!-- CATEGORÍAS -->
+
+            <section class="categorias"
+                     aria-label="Categorías de productos">
+
+                <button type="button"
+                        class="categoria-card"
+                        data-categoria="comida">
+
+                    <div class="categoria-foto">
+
+                        <img src="/img/categorias/comida.jpg"
+                             alt="Comida"
+                             onerror="this.style.display='none'">
+
+                        <span>🍔</span>
+
+                    </div>
+
+                    <div class="categoria-texto">
+
+                        <small>01 / CATEGORÍA</small>
+                        <strong>Comida</strong>
+                        <small>Hamburguesas, pizzas y más</small>
+
+                    </div>
+
+                </button>
+
+                <button type="button"
+                        class="categoria-card"
+                        data-categoria="snack">
+
+                    <div class="categoria-foto">
+
+                        <img src="/img/categorias/snacks.jpg"
+                             alt="Snacks"
+                             onerror="this.style.display='none'">
+
+                        <span>🍟</span>
+
+                    </div>
+
+                    <div class="categoria-texto">
+
+                        <small>02 / CATEGORÍA</small>
+                        <strong>Snacks</strong>
+                        <small>Papas, boneless y alitas</small>
+
+                    </div>
+
+                </button>
+
+                <button type="button"
+                        class="categoria-card"
+                        data-categoria="bebida">
+
+                    <div class="categoria-foto">
+
+                        <img src="/img/categorias/bebidas.jpg"
+                             alt="Bebidas"
+                             onerror="this.style.display='none'">
+
+                        <span>🥤</span>
+
+                    </div>
+
+                    <div class="categoria-texto">
+
+                        <small>03 / CATEGORÍA</small>
+                        <strong>Bebidas</strong>
+                        <small>Refrescos, malteadas y más</small>
+
+                    </div>
+
+                </button>
+
+            </section>
+
+            <!-- PRODUCTOS -->
+
+            <section id="seccionProductos" hidden>
+
+                <div class="titulo-catalogo">
+
+                    <div>
+
+                        <p class="eyebrow">CATÁLOGO DISPONIBLE</p>
+
+                        <h2 id="tituloCategoria">
+                            Productos
+                        </h2>
+
+                        <p>
+                            Selecciona un producto para personalizarlo.
+                        </p>
+
+                    </div>
+
+                    <button type="button"
+                            id="volverCategorias"
+                            class="btn-secundario">
+
+                        Ver categorías
+
+                    </button>
+
+                </div>
+
+                <div id="listaProductos"
+                     class="productos-grid">
+                </div>
+
+            </section>
+
+        </main>
+
+        <!-- CARRITO -->
+
+        <aside class="carrito">
+
+            <div class="carrito-encabezado">
+
+                <p class="eyebrow">REGISTRO DE VENTA</p>
+                <h2>Orden actual</h2>
+
+                <p>Completa los datos y revisa el pedido.</p>
+
+            </div>
+
+            <!-- DATOS DEL CLIENTE -->
+
+            <div class="datos-cliente">
+
+                <h3 class="seccion-etiqueta">
+                    01. Cliente y servicio
+                </h3>
+
+                <label for="nombreCliente">
+                    Nombre del cliente
+                </label>
+
+                <input type="text"
+                       id="nombreCliente"
+                       maxlength="100"
+                       placeholder="Nombre del cliente"
+                       autocomplete="off">
+
+                <label for="tipoServicio">
+                    Tipo de servicio
+                </label>
+
+                <select id="tipoServicio">
+
+                    <option value="comer_aqui">
+                        Comer aquí
+                    </option>
+
+                    <option value="para_llevar">
+                        Para llevar
+                    </option>
+
+                </select>
+
+                <div id="contenedorMesa">
+
+                    <label for="mesaId">
+                        Número de mesa
+                    </label>
+
+                    <select id="mesaId">
+
+                        <option value="">
+                            Selecciona una mesa
+                        </option>
+
+                        <% mesas.forEach(mesa => { %>
+
+                            <option value="<%= mesa.id %>">
+                                Mesa <%= mesa.numero %>
+                            </option>
+
+                        <% }) %>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+            <!-- PRODUCTOS SELECCIONADOS -->
+
+            <div class="carrito-lista-header">
+
+                <h3 class="seccion-etiqueta">
+                    02. Productos seleccionados
+                </h3>
+
+            </div>
+
+            <div id="listaCarrito"
+                 class="lista-carrito">
+
+                <p class="carrito-vacio">
+                    Todavía no agregas productos.
+                </p>
+
+            </div>
+
+            <!-- TOTALES Y COBRO -->
+
+            <div class="carrito-pie">
+
+                <div class="total-fila">
+
+                    <span>Productos</span>
+                    <strong id="totalArticulos">0</strong>
+
+                </div>
+
+                <div class="total-fila total-principal">
+
+                    <span>Total a pagar</span>
+
+                    <strong id="totalOrden">
+                        $0.00
+                    </strong>
+
+                </div>
+
+                <div class="datos-cobro">
+
+                    <h3 class="seccion-etiqueta">
+                        03. Información del pago
+                    </h3>
+
+                    <label for="metodoPago">
+                        Método de pago
+                    </label>
+
+                    <select id="metodoPago">
+
+                        <option value="efectivo">
+                            Efectivo
+                        </option>
+
+                        <option value="tarjeta">
+                            Tarjeta
+                        </option>
+
+                        <option value="transferencia">
+                            Transferencia
+                        </option>
+
+                    </select>
+
+                    <div id="contenedorEfectivo">
+
+                        <label for="efectivoRecibido">
+                            Efectivo recibido ($)
+                        </label>
+
+                        <input type="number"
+                               id="efectivoRecibido"
+                               min="0"
+                               step="0.01"
+                               placeholder="0.00"
+                               inputmode="decimal">
+
+                        <div class="total-fila cambio-fila">
+
+                            <span>Cambio a entregar</span>
+
+                            <strong id="cambioEstimado">
+                                $0.00
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+                    <p id="avisoPagoManual"
+                       class="aviso-pago">
+
+                        Confirma que el pago haya sido recibido
+                        antes de registrar la venta.
+
+                    </p>
+
+                </div>
+
+                <button type="button"
+                        id="revisarOrden"
+                        class="btn-principal">
+
+                    Revisar y cobrar
+
+                </button>
+
+                <p id="mensajePedido"
+                   class="mensaje-pedido"
+                   role="status"
+                   aria-live="polite">
+
+                    Verifica los productos y el método de pago
+                    antes de confirmar.
+
+                </p>
+
+            </div>
+
+        </aside>
+
+    </div>
+
+    <!-- ==========================================
+         PERSONALIZACIÓN DE PRODUCTOS
+         ========================================== -->
+
+    <dialog id="modalPersonalizar"
+            class="modal-personalizar"
+            aria-labelledby="modalTitulo">
+
+        <div class="modal-cabecera">
+
+            <div>
+
+                <p class="eyebrow">
+                    CONFIGURAR PRODUCTO
+                </p>
+
+                <h2 id="modalTitulo">
+                    Personalizar producto
+                </h2>
+
+                <p id="modalPrecioBase"></p>
+
+            </div>
+
+            <button type="button"
+                    id="cerrarModal"
+                    class="btn-cerrar"
+                    aria-label="Cerrar">
+
+                ×
+
+            </button>
+
+        </div>
+
+        <div class="modal-contenido">
+
+            <!-- INGREDIENTES BASE -->
+
+            <section class="modal-seccion">
+
+                <h3>Ingredientes incluidos</h3>
+
+                <p class="ayuda">
+
+                    Los ingredientes obligatorios no se pueden quitar.
+                    Retirar ingredientes opcionales no reduce el precio.
+
+                </p>
+
+                <div id="ingredientesBase"></div>
+
+            </section>
+
+            <!-- SABORES -->
+
+            <section class="modal-seccion"
+                     id="seccionSabores"
+                     hidden>
+
+                <h3 id="tituloSabores">
+                    Elegir sabor
+                </h3>
+
+                <p class="ayuda"
+                   id="ayudaSabores">
+                </p>
+
+                <div id="listaSabores"></div>
+
+            </section>
+
+            <!-- EXTRAS -->
+
+            <section class="modal-seccion">
+
+                <h3>Ingredientes extra</h3>
+
+                <p class="ayuda">
+
+                    Agrega porciones adicionales.
+                    Los límites dependen de cada ingrediente.
+
+                </p>
+
+                <div id="ingredientesExtras"></div>
+
+            </section>
+
+            <!-- ADEREZOS -->
+
+            <section class="modal-seccion"
+                     id="seccionAderezos"
+                     hidden>
+
+                <h3>Aderezos</h3>
+
+                <p class="ayuda">
+
+                    Puedes elegir varios aderezos distintos,
+                    una porción de cada uno. Tienen costo adicional.
+
+                </p>
+
+                <div id="listaAderezos"></div>
+
+            </section>
+
+            <!-- CANTIDAD -->
+
+            <div class="modal-cantidad">
+
+                <strong>Cantidad de productos</strong>
+
+                <div class="control-cantidad">
+
+                    <button type="button"
+                            id="menosProducto"
+                            aria-label="Disminuir cantidad">
+
+                        −
+
+                    </button>
+
+                    <span id="cantidadProducto">1</span>
+
+                    <button type="button"
+                            id="masProducto"
+                            aria-label="Aumentar cantidad">
+
+                        +
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- SUBTOTAL -->
+
+        <div class="modal-pie">
+
+            <div>
+
+                <small>Subtotal del producto</small>
+
+                <strong id="subtotalPersonalizado">
+                    $0.00
+                </strong>
+
+            </div>
+
+            <button type="button"
+                    id="agregarAlCarrito"
+                    class="btn-principal">
+
+                Agregar al pedido
+
+            </button>
+
+        </div>
+
+    </dialog>
+
+    <!-- ==========================================
+         CONFIRMACIÓN DE COBRO
+         ========================================== -->
+
+    <dialog id="modalConfirmarCobro"
+            class="modal-personalizar modal-cobro"
+            aria-labelledby="tituloConfirmarCobro">
+
+        <div class="modal-cabecera">
+
+            <div>
+
+                <p class="eyebrow">FINALIZAR VENTA</p>
+
+                <h2 id="tituloConfirmarCobro">
+                    Revisar pedido
+                </h2>
+
+                <p>Verifica la información antes de registrar el cobro.</p>
+
+            </div>
+
+        </div>
+
+        <div class="modal-contenido">
+
+            <pre id="resumenCobro"
+                 class="resumen-cobro"></pre>
+
+        </div>
+
+        <form method="dialog"
+              class="modal-pie">
+
+            <button type="submit"
+                    value="cancelar"
+                    class="btn-secundario"
+                    autofocus>
+
+                Regresar
+
+            </button>
+
+            <button type="submit"
+                    value="confirmar"
+                    class="btn-principal">
+
+                Confirmar pago
+
+            </button>
+
+        </form>
+
+    </dialog>
+
+    <!-- DATOS DEL CATÁLOGO -->
+
+    <script type="application/json"
+            id="datosCatalogo"><%- JSON.stringify({
+        productos,
+        ingredientes
+    }).replace(/</g, '\\u003c') %></script>
+
+    <script src="/js/punto_venta.js"></script>
+
+</body>
+</html>

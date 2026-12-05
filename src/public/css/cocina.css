@@ -1,0 +1,952 @@
+
+/* ==========================================
+   SNACKS & MORE — ESTACIÓN DE COCINA
+   ========================================== */
+
+:root {
+    --dark: #202826;
+    --dark-soft: #303936;
+    --accent: #d6ba85;
+    --gold: #a4864f;
+
+    --bg: #f4f3ef;
+    --surface: #ffffff;
+    --warm: #fbfaf7;
+    --text: #252d29;
+    --muted: #7a817b;
+    --border: #e6e7e2;
+
+    --pending: #a4864f;
+    --preparing: #56738f;
+    --ready: #52745a;
+    --red: #a64b4b;
+
+    --radius: 17px;
+    --shadow: 0 8px 26px rgba(30, 41, 35, .05);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "DM Sans", Arial, sans-serif;
+    font-size: 14px;
+}
+
+h1, h2, h3, h4, strong {
+    font-family: "Manrope", "DM Sans", sans-serif;
+}
+
+button {
+    font: inherit;
+    cursor: pointer;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.eyebrow {
+    color: var(--gold);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    margin: 0 0 8px;
+}
+
+/* ==========================================
+   ENCABEZADO
+   ========================================== */
+
+.encabezado {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+
+    min-height: 82px;
+    padding: 14px 30px;
+
+    color: white;
+    background: var(--dark);
+}
+
+.marca,
+.encabezado-derecha {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.marca-icono {
+    width: 49px;
+    height: 49px;
+    flex-shrink: 0;
+    overflow: hidden;
+    border-radius: 10px;
+    background: white;
+}
+
+.marca-icono img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.marca h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.marca p {
+    margin: 5px 0 0;
+    color: var(--accent);
+    font-size: 9px;
+    letter-spacing: 1.5px;
+}
+
+.usuario {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+
+.usuario-avatar {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 39px;
+    height: 39px;
+    border-radius: 50%;
+    color: var(--accent);
+    background: #ffffff12;
+    font-weight: 800;
+}
+
+.usuario strong,
+.usuario small {
+    display: block;
+}
+
+.usuario strong {
+    font-size: 12px;
+}
+
+.usuario small {
+    margin-top: 5px;
+    color: #b5bdb6;
+    font-size: 10px;
+}
+
+.btn-regresar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 38px;
+    padding: 10px 13px;
+
+    border: 1px solid #ffffff30;
+    border-radius: 8px;
+
+    color: white;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.btn-regresar:hover {
+    background: #ffffff10;
+    border-color: var(--accent);
+}
+
+/* ==========================================
+   CONTENEDOR
+   ========================================== */
+
+.contenedor-cocina {
+    max-width: 1800px;
+    padding: 30px;
+    margin: 0 auto;
+}
+
+.bienvenida {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.bienvenida h2 {
+    margin: 0 0 9px;
+    color: var(--dark);
+    font-size: clamp(25px, 3vw, 34px);
+    font-weight: 800;
+    letter-spacing: -.8px;
+}
+
+.bienvenida p:not(.eyebrow) {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.btn-actualizar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 42px;
+    flex-shrink: 0;
+    padding: 11px 16px;
+
+    background: white;
+    color: var(--dark);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.btn-actualizar svg {
+    width: 17px;
+    height: 17px;
+    color: var(--gold);
+}
+
+.btn-actualizar:hover:not(:disabled) {
+    background: #f5f0e5;
+    border-color: var(--accent);
+}
+
+/* ==========================================
+   INDICADORES
+   ========================================== */
+
+.indicadores {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 17px;
+    margin-bottom: 20px;
+}
+
+.indicador {
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+    padding: 22px;
+
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+.indicador::after {
+    content: "";
+    position: absolute;
+    left: 22px;
+    right: 22px;
+    bottom: 0;
+
+    height: 3px;
+    border-radius: 4px 4px 0 0;
+
+    background: var(--estado-color);
+}
+
+.indicador-pendiente,
+.columna-pendientes,
+.comanda.pendiente {
+    --estado-color: var(--pending);
+}
+
+.indicador-preparando,
+.columna-preparando,
+.comanda.preparando {
+    --estado-color: var(--preparing);
+}
+
+.indicador-listo,
+.columna-listos,
+.comanda.listo {
+    --estado-color: var(--ready);
+}
+
+.indicador-superior {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.indicador-superior > span {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.indicador-superior > small {
+    color: var(--estado-color);
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.indicador > strong {
+    display: block;
+    margin: 14px 0 8px;
+
+    color: var(--dark);
+    font-size: 34px;
+    font-weight: 800;
+
+    letter-spacing: -1px;
+    font-variant-numeric: tabular-nums;
+}
+
+.indicador > p {
+    margin: 0;
+    font-size: 11px;
+    color: var(--muted);
+}
+
+/* ==========================================
+   CONEXIÓN
+   ========================================== */
+
+.barra-estado {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    padding: 12px 0;
+    margin-bottom: 15px;
+
+    font-size: 11px;
+    color: var(--muted);
+}
+
+#estadoConexion {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+#estadoConexion::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+#estadoConexion[data-estado="conectado"] {
+    color: var(--ready);
+}
+
+#estadoConexion[data-estado="error"] {
+    color: var(--red);
+}
+
+#estadoConexion[data-estado="cargando"] {
+    color: var(--gold);
+}
+
+.mensaje-cocina {
+    margin: 0 0 18px;
+    padding: 14px 17px;
+
+    border: 1px solid #ebd0cb;
+    border-radius: 10px;
+    background: #fbefed;
+    color: var(--red);
+
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+/* ==========================================
+   TABLERO
+   ========================================== */
+
+.tablero {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+}
+
+.columna {
+    min-width: 0;
+    min-height: 430px;
+
+    padding: 14px;
+
+    border: 1px solid #e3e3dc;
+    border-radius: 16px;
+
+    background: #edede7;
+}
+
+.columna-titulo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+
+    padding: 8px 5px 18px;
+}
+
+.columna-titulo-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.estado-punto {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--estado-color);
+}
+
+.columna-titulo h3 {
+    margin: 0 0 5px;
+    color: var(--dark);
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.columna-titulo p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.columna-cantidad {
+    display: grid;
+    place-items: center;
+
+    min-width: 30px;
+    min-height: 30px;
+    padding: 5px 8px;
+
+    border-radius: 8px;
+    background: white;
+    color: var(--estado-color);
+
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.lista-comandas {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.sin-comandas {
+    margin: 0;
+    padding: 42px 14px;
+
+    color: var(--muted);
+    background: #f4f4ef;
+    border: 1px dashed #d9dcd4;
+    border-radius: 12px;
+
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* ==========================================
+   TARJETAS DE COMANDAS
+   ========================================== */
+
+.comanda {
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+
+    padding: 17px;
+
+    background: white;
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--estado-color);
+
+    border-radius: 13px;
+    box-shadow: var(--shadow);
+}
+
+.comanda-superior,
+.comanda-ubicacion {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.folio {
+    color: var(--gold);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+}
+
+.hora {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.comanda-cliente {
+    margin: 13px 0 7px;
+    color: var(--dark);
+    font-size: 14px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.comanda-ubicacion {
+    padding-bottom: 13px;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.ubicacion-etiqueta {
+    display: inline-block;
+    padding: 6px 9px;
+    border-radius: 6px;
+
+    background: #f4efe3;
+    color: #927443;
+
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* ==========================================
+   PRODUCTOS
+   ========================================== */
+
+.comanda-producto-bloque {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 16px 0;
+}
+
+.comanda-imagen {
+    position: relative;
+
+    display: grid;
+    place-items: center;
+
+    flex-shrink: 0;
+    width: 83px;
+    height: 83px;
+
+    overflow: hidden;
+    background: #f2efe7;
+    border-radius: 11px;
+}
+
+.comanda-imagen > span {
+    font-size: 30px;
+}
+
+.comanda-imagen img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+
+    padding: 4px;
+
+    background: #f2efe7;
+    object-fit: contain;
+}
+
+.comanda-producto-datos {
+    flex: 1;
+    min-width: 0;
+}
+
+.comanda-producto-datos small {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.comanda-producto {
+    margin: 6px 0 0;
+
+    color: var(--dark);
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.5;
+
+    overflow-wrap: anywhere;
+}
+
+.producto-cantidad {
+    color: var(--gold);
+}
+
+/* ==========================================
+   CRONÓMETROS
+   ========================================== */
+
+.tiempo-comanda {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+
+    padding: 12px;
+
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--warm);
+}
+
+.tiempo-comanda > span {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.tiempo-comanda > strong {
+    color: var(--estado-color);
+    font-size: 20px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.tiempo-secundario {
+    margin: 9px 0 0;
+    color: var(--muted);
+    font-size: 10px;
+}
+
+/* ==========================================
+   INGREDIENTES Y PERSONALIZACIONES
+   ========================================== */
+
+.modificaciones {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-top: 15px;
+}
+
+.modificaciones:empty {
+    display: none;
+}
+
+.ingrediente {
+    display: block;
+    padding: 10px 11px;
+    border-radius: 8px;
+
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.6;
+
+    overflow-wrap: anywhere;
+}
+
+.ingrediente.retirado {
+    background: #f9eae7;
+    color: #a64b4b;
+    border-left: 3px solid #c77970;
+}
+
+.ingrediente.extra,
+.ingrediente.aderezo {
+    background: #eaf2e9;
+    color: #52745a;
+    border-left: 3px solid #8eb18b;
+}
+
+.ingrediente.sabor {
+    background: #f6eee0;
+    color: #94753f;
+    border-left: 3px solid #d6ba85;
+}
+
+.sin-modificaciones {
+    color: var(--muted);
+    font-size: 11px;
+    margin: 14px 0 0;
+}
+
+.ingredientes-incluidos {
+    margin: 14px 0 0;
+    padding: 11px 12px;
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--warm);
+
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.ingredientes-incluidos summary {
+    cursor: pointer;
+    color: var(--dark);
+    font-weight: 600;
+}
+
+.ingredientes-incluidos ul {
+    padding-left: 18px;
+    margin: 11px 0 0;
+    line-height: 1.8;
+}
+
+/* ==========================================
+   ACCIONES
+   ========================================== */
+
+.acciones-comanda {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 17px;
+}
+
+.boton-estado {
+    width: 100%;
+    min-height: 46px;
+    padding: 12px 14px;
+
+    border: 1px solid var(--dark);
+    border-radius: 9px;
+
+    background: var(--dark);
+    color: white;
+
+    font-size: 12px;
+    font-weight: 700;
+
+    transition: background .2s ease;
+}
+
+.boton-estado:hover:not(:disabled) {
+    background: var(--dark-soft);
+}
+
+.comanda.preparando .boton-estado {
+    background: #52745a;
+    border-color: #52745a;
+}
+
+.comanda.preparando .boton-estado:hover:not(:disabled) {
+    background: #405e48;
+}
+
+.boton-cancelar {
+    padding: 12px;
+    border: 1px solid #ebd0cb;
+    border-radius: 9px;
+    color: var(--red);
+    background: #fbefed;
+}
+
+.mensaje-listo {
+    display: block;
+    padding: 12px;
+
+    border-radius: 9px;
+    background: #eaf2e9;
+    color: var(--ready);
+
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.6;
+    text-align: center;
+}
+
+.mensaje-listo.esperando {
+    background: #f5eee0;
+    color: #94753f;
+}
+
+.nota-cocina {
+    margin-top: 25px;
+    padding: 18px;
+
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    background: var(--warm);
+
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.8;
+}
+
+.nota-cocina strong {
+    color: var(--dark);
+}
+
+/* ==========================================
+   RESPONSIVE
+   ========================================== */
+
+@media (max-width: 1150px) {
+
+    .contenedor-cocina {
+        padding: 20px;
+    }
+
+    .tablero {
+        gap: 10px;
+    }
+
+    .columna {
+        padding: 10px;
+    }
+
+    .comanda {
+        padding: 13px;
+    }
+
+    .comanda-imagen {
+        width: 65px;
+        height: 65px;
+    }
+
+    .comanda-producto {
+        font-size: 15px;
+    }
+}
+
+@media (max-width: 850px) {
+
+    .encabezado {
+        position: static;
+        flex-wrap: wrap;
+        padding: 16px;
+    }
+
+    .encabezado-derecha {
+        flex-wrap: wrap;
+    }
+
+    .tablero {
+        grid-template-columns: 1fr;
+        gap: 17px;
+    }
+
+    .columna {
+        min-height: 150px;
+        padding: 15px;
+    }
+
+    .lista-comandas {
+        display: grid;
+        grid-template-columns:
+            repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+        align-items: start;
+    }
+
+    .comanda-imagen {
+        width: 80px;
+        height: 80px;
+    }
+}
+
+@media (max-width: 550px) {
+
+    .contenedor-cocina {
+        padding: 15px;
+    }
+
+    .bienvenida {
+        flex-wrap: wrap;
+    }
+
+    .indicadores {
+        gap: 8px;
+    }
+
+    .indicador {
+        padding: 13px;
+    }
+
+    .indicador > strong {
+        font-size: 26px;
+    }
+
+    .indicador-superior > span {
+        font-size: 10px;
+    }
+
+    .indicador-superior > small {
+        display: none;
+    }
+
+    .indicador > p {
+        font-size: 9px;
+    }
+
+    .indicador::after {
+        left: 13px;
+        right: 13px;
+    }
+
+    .usuario-avatar {
+        display: none;
+    }
+
+    .usuario strong {
+        font-size: 11px;
+    }
+
+    .comanda-producto {
+        font-size: 17px;
+    }
+
+    .lista-comandas {
+        grid-template-columns: 1fr;
+    }
+
+    .boton-estado {
+        min-height: 49px;
+    }
+}

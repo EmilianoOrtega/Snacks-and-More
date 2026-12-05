@@ -1,0 +1,729 @@
+
+/* ==========================================
+   SNACKS & MORE — GESTIÓN DE MESAS
+   ========================================== */
+
+.mesas-page {
+    --mesa-verde: #64866e;
+    --mesa-verde-bg: #e9f1e9;
+
+    --mesa-dorado: #a4864f;
+    --mesa-dorado-bg: #f5eee0;
+
+    --mesa-error: #a64b4b;
+    --mesa-error-bg: #fbefed;
+}
+
+.mesas-page [hidden] {
+    display: none !important;
+}
+
+/* ==========================================
+   MENSAJES
+   ========================================== */
+
+.mesa-alerta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    margin-bottom: 22px;
+    padding: 15px 18px;
+
+    border: 1px solid #cfdfd2;
+    border-radius: 12px;
+
+    background: var(--mesa-verde-bg);
+    color: #50735a;
+
+    font-size: 13px;
+    line-height: 1.6;
+
+    animation: appear .3s ease both;
+}
+
+.mesa-alerta.es-error {
+    border-color: #ead0cb;
+    background: var(--mesa-error-bg);
+    color: var(--mesa-error);
+}
+
+.alerta-punto {
+    width: 8px;
+    height: 8px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.cerrar-alerta {
+    margin-left: auto;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 23px;
+}
+
+/* ==========================================
+   INDICADORES
+   ========================================== */
+
+.mesas-resumen {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 25px;
+}
+
+.mesa-resumen-card {
+    position: relative;
+    overflow: hidden;
+
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    padding: 23px;
+    min-height: 155px;
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.mesa-resumen-card::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 3px;
+
+    background: linear-gradient(
+        90deg,
+        var(--indicador-color),
+        transparent
+    );
+}
+
+.mesa-resumen-card.capacidad {
+    --indicador-color: var(--accent);
+}
+
+.mesa-resumen-card.disponible {
+    --indicador-color: var(--mesa-verde);
+}
+
+.mesa-resumen-card.mantenimiento {
+    --indicador-color: var(--mesa-dorado);
+}
+
+.mesa-resumen-card > span {
+    font-size: 12px;
+    font-weight: 700;
+    color: #59645d;
+}
+
+.mesa-resumen-card strong {
+    font-family: "Manrope", sans-serif;
+    font-size: 43px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -2px;
+    color: var(--dark);
+}
+
+.mesa-resumen-card small {
+    font-size: 11px;
+    color: var(--muted);
+}
+
+/* ==========================================
+   FORMULARIOS
+   ========================================== */
+
+.mesas-controles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 38px;
+}
+
+.control-panel {
+    padding: 23px;
+
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+
+    box-shadow: var(--shadow);
+}
+
+.control-titulo h2,
+.inventario-encabezado h2 {
+    margin: 0 0 8px;
+
+    font-family: "Manrope", sans-serif;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -.4px;
+}
+
+.control-titulo p,
+.inventario-encabezado p {
+    margin: 0;
+
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--muted);
+}
+
+.agregar-mesa-form {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+
+    margin-top: 21px;
+}
+
+.mesa-campo {
+    min-width: 0;
+    flex: 1;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+
+    padding: 9px 13px;
+
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+
+    transition:
+        border-color .2s ease,
+        box-shadow .2s ease;
+}
+
+.mesa-campo:focus-within {
+    border-color: #b2a283;
+    box-shadow: 0 0 0 3px #d6ba8520;
+}
+
+.mesa-campo span {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--muted);
+}
+
+.mesa-campo input {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+
+    border: 0;
+    outline: none;
+
+    font-size: 15px;
+    font-weight: 700;
+
+    background: transparent;
+    color: var(--dark);
+}
+
+.mesa-campo input:focus-visible {
+    outline: none;
+}
+
+.mesa-campo input::placeholder {
+    color: #adb4ac;
+    font-weight: 400;
+}
+
+.mesa-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    padding: 12px 17px;
+
+    border: 1px solid transparent;
+    border-radius: 11px;
+
+    font-size: 12px;
+    font-weight: 700;
+
+    transition:
+        background .2s ease,
+        transform .2s var(--ease),
+        border-color .2s ease;
+}
+
+.mesa-btn-primary {
+    background: var(--dark);
+    color: white;
+}
+
+.mesa-btn-primary:hover {
+    background: #3a4940;
+    transform: translateY(-2px);
+}
+
+.mesa-btn-primary span {
+    font-size: 19px;
+    color: var(--accent);
+}
+
+.mesa-btn-secondary {
+    background: white;
+    border-color: var(--border);
+    color: var(--dark);
+}
+
+.mesa-btn-secondary:hover {
+    background: var(--surface-warm);
+    border-color: var(--accent);
+}
+
+.mesa-btn-danger {
+    background: var(--mesa-error);
+    color: white;
+}
+
+.mesa-btn-danger:hover {
+    background: #8e3838;
+}
+
+.mesa-btn:disabled {
+    opacity: .55;
+    cursor: wait;
+}
+
+.control-nota {
+    margin: 13px 0 0;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+/* ==========================================
+   ENCABEZADO DEL INVENTARIO
+   ========================================== */
+
+.inventario-encabezado {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 15px;
+
+    margin-bottom: 20px;
+}
+
+.mesa-leyenda {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 17px;
+}
+
+.mesa-leyenda > span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.mesa-leyenda i {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.leyenda-disponible {
+    background: var(--mesa-verde);
+}
+
+.leyenda-mantenimiento {
+    background: var(--mesa-dorado);
+}
+
+/* ==========================================
+   CUADRÍCULA DE MESAS
+   ========================================== */
+
+.mesas-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fill, minmax(200px, 1fr));
+
+    gap: 17px;
+}
+
+.mesa-card {
+    position: relative;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    min-width: 0;
+    padding: 16px;
+
+    border: 1px solid var(--border);
+    border-radius: 17px;
+    background: var(--surface);
+
+    box-shadow: var(--shadow);
+
+    transition:
+        transform .25s var(--ease),
+        box-shadow .25s var(--ease),
+        border-color .25s ease;
+
+    animation: appear .45s var(--ease) both;
+}
+
+.mesa-card.disponible {
+    --estado-color: var(--mesa-verde);
+    --estado-bg: var(--mesa-verde-bg);
+    --mesa-relleno: #dce8dd;
+}
+
+.mesa-card.mantenimiento {
+    --estado-color: var(--mesa-dorado);
+    --estado-bg: var(--mesa-dorado-bg);
+    --mesa-relleno: #eaddc5;
+}
+
+.mesa-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--estado-color);
+    box-shadow: 0 15px 30px #26312c0c;
+}
+
+.mesa-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    width: 100%;
+}
+
+.mesa-card-numero {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .8px;
+    color: #a0aaa1;
+}
+
+.mesa-eliminar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 32px;
+    height: 32px;
+
+    border: 1px solid transparent;
+    border-radius: 8px;
+
+    background: transparent;
+    color: #a7afa7;
+
+    transition:
+        color .2s ease,
+        background .2s ease;
+}
+
+.mesa-eliminar svg {
+    width: 17px;
+    height: 17px;
+}
+
+.mesa-eliminar:hover {
+    background: var(--mesa-error-bg);
+    color: var(--mesa-error);
+}
+
+/* ==========================================
+   ILUSTRACIÓN
+   ========================================== */
+
+.mesa-ilustracion {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 115px;
+    height: 105px;
+
+    margin: 10px 0 5px;
+
+    border-radius: 19px;
+    background: var(--estado-bg);
+
+    color: var(--estado-color);
+}
+
+.mesa-ilustracion svg {
+    width: 82px;
+    height: 70px;
+}
+
+.mesa-superficie {
+    fill: var(--mesa-relleno);
+}
+
+.mesa-silla {
+    fill: var(--surface);
+}
+
+.mesa-card h3 {
+    margin: 13px 0 9px;
+
+    font-family: "Manrope", sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+
+    color: var(--dark);
+}
+
+.mesa-estado {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+
+    padding: 7px 11px;
+
+    border-radius: 8px;
+
+    background: var(--estado-bg);
+    color: var(--estado-color);
+
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.mesa-estado > span {
+    width: 6px;
+    height: 6px;
+
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.mesa-estado-form {
+    width: 100%;
+
+    margin-top: 20px;
+    padding-top: 13px;
+
+    border-top: 1px solid #edefea;
+}
+
+.mesa-cambiar {
+    width: 100%;
+    min-height: 40px;
+
+    padding: 10px 8px;
+
+    border: 1px solid var(--border);
+    border-radius: 9px;
+
+    background: white;
+    color: #68736b;
+
+    font-size: 11px;
+    font-weight: 700;
+
+    transition:
+        background .2s ease,
+        color .2s ease,
+        border-color .2s ease;
+}
+
+.mesa-cambiar:hover {
+    border-color: var(--mesa-dorado);
+    background: var(--mesa-dorado-bg);
+    color: var(--mesa-dorado);
+}
+
+.mesa-card.mantenimiento .mesa-cambiar {
+    background: var(--dark);
+    border-color: var(--dark);
+    color: white;
+}
+
+.mesa-card.mantenimiento .mesa-cambiar:hover {
+    background: #3b5041;
+}
+
+/* ==========================================
+   INVENTARIO VACÍO
+   ========================================== */
+
+.mesas-vacio {
+    padding: 55px 25px;
+
+    border: 1px dashed #cfd7cd;
+    border-radius: 17px;
+
+    background: #eeefe9;
+    color: var(--muted);
+
+    text-align: center;
+}
+
+.mesas-vacio svg {
+    width: 65px;
+    color: #99a89a;
+}
+
+.mesas-vacio h3 {
+    font-family: "Manrope", sans-serif;
+    font-size: 17px;
+    color: var(--dark);
+}
+
+.mesas-vacio p {
+    font-size: 12px;
+}
+
+/* ==========================================
+   DIÁLOGO DE CONFIRMACIÓN
+   ========================================== */
+
+.mesa-dialog {
+    width: calc(100% - 30px);
+    max-width: 440px;
+
+    padding: 0;
+
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--surface);
+
+    color: var(--text);
+    box-shadow: 0 25px 100px #101b1550;
+}
+
+.mesa-dialog[open] {
+    animation: appear .25s var(--ease) both;
+}
+
+.mesa-dialog::backdrop {
+    background: #141e188c;
+    backdrop-filter: blur(4px);
+}
+
+.mesa-dialog-contenido {
+    padding: 29px;
+}
+
+.mesa-dialog h2 {
+    margin: 14px 0;
+
+    font-family: "Manrope", sans-serif;
+    font-size: 24px;
+    letter-spacing: -.7px;
+}
+
+#mesaDialogTexto {
+    margin: 0;
+
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--muted);
+}
+
+.mesa-dialog-acciones {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+
+    margin-top: 25px;
+}
+
+/* ==========================================
+   RESPONSIVE
+   ========================================== */
+
+@media (max-width: 1200px) {
+    .mesas-controles {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 700px) {
+    .mesas-resumen {
+        gap: 8px;
+    }
+
+    .mesa-resumen-card {
+        min-height: 125px;
+        padding: 12px;
+    }
+
+    .mesa-resumen-card strong {
+        font-size: 32px;
+    }
+
+    .mesa-resumen-card span,
+    .mesa-resumen-card small {
+        font-size: 10px;
+    }
+
+    .control-panel {
+        padding: 19px;
+    }
+
+    .mesas-grid {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
+        gap: 10px;
+    }
+
+    .mesa-card {
+        padding: 12px;
+    }
+
+    .mesa-ilustracion {
+        width: 90px;
+        height: 85px;
+    }
+
+    .mesa-ilustracion svg {
+        width: 65px;
+    }
+
+    .mesa-cambiar {
+        font-size: 10px;
+    }
+}
+
+@media (max-width: 390px) {
+    .agregar-mesa-form {
+        flex-direction: column;
+    }
+
+    .mesas-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mesas-page *,
+    .mesas-page *::before,
+    .mesas-page *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+}

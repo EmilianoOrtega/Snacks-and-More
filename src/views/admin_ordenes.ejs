@@ -1,0 +1,330 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#202826">
+
+    <title>Supervisión de órdenes | Snacks & More</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+    >
+
+    <!-- ESTILOS COMPARTIDOS -->
+    <link rel="stylesheet" href="/css/dashboard.css">
+
+    <!-- ESTILOS DEL MÓDULO -->
+    <link rel="stylesheet" href="/css/admin_ordenes.css">
+
+    <script src="/js/dashboard.js" defer></script>
+    <script src="/js/admin_ordenes.js" defer></script>
+</head>
+
+<body class="supervision-page" data-rol="<%= usuario.rol %>">
+
+    <%
+        const estados = [
+            {
+                clave: 'pendiente',
+                titulo: 'Pendientes',
+                descripcion: 'Por comenzar',
+                sufijo: 'Pendientes',
+                numero: '01'
+            },
+            {
+                clave: 'preparando',
+                titulo: 'Preparando',
+                descripcion: 'En proceso de preparación',
+                sufijo: 'Preparando',
+                numero: '02'
+            },
+            {
+                clave: 'listo',
+                titulo: 'Listos',
+                descripcion: 'Esperando entrega',
+                sufijo: 'Listos',
+                numero: '03'
+            }
+        ];
+    %>
+
+    <div class="app-layout">
+
+        <!-- MENÚ LATERAL REUTILIZABLE -->
+        <%- include('partials/admin_sidebar', {
+            usuario,
+            paginaActiva: 'ordenes'
+        }) %>
+
+        <div class="workspace">
+
+            <!-- BARRA SUPERIOR -->
+            <header class="topbar">
+
+                <button
+                    type="button"
+                    id="menuToggle"
+                    class="menu-toggle"
+                    aria-label="Abrir menú"
+                    aria-controls="sidebar"
+                    aria-expanded="false"
+                >
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+
+                <div class="topbar-path">
+                    <span>Restaurante</span>
+                    <span class="path-divider">/</span>
+                    <strong>Supervisión de órdenes</strong>
+                </div>
+
+                <div class="topbar-right">
+                    <span class="topbar-dot"></span>
+                    <span>Administración</span>
+                </div>
+
+            </header>
+
+            <!-- CONTENIDO PRINCIPAL -->
+            <main class="content">
+
+                <div class="content-inner">
+
+                    <!-- ENCABEZADO -->
+                    <div class="page-heading ordenes-heading">
+
+                        <div>
+                            <p class="eyebrow">RESTAURANTE</p>
+
+                            <h1>Supervisión de órdenes</h1>
+
+                            <p class="page-subtitle">
+                                Consulta el progreso de los pedidos en tiempo real.
+                            </p>
+                        </div>
+
+                        <button
+                            type="button"
+                            id="actualizarComandas"
+                            class="refresh-button"
+                        >
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.7"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M20 7v5h-5"/>
+                                <path d="M4 17v-5h5"/>
+                                <path d="M6.1 7a7 7 0 0 1 11.5-1L20 12"/>
+                                <path d="M4 12l2.4 6A7 7 0 0 0 18 17"/>
+                            </svg>
+
+                            <span>Actualizar</span>
+                        </button>
+
+                    </div>
+
+                    <!-- INDICADORES -->
+                    <section
+                        class="ordenes-resumen"
+                        aria-label="Resumen de comandas activas"
+                    >
+
+                        <% estados.forEach(estado => { %>
+
+                            <article class="resumen-card <%= estado.clave %>">
+
+                                <div class="resumen-superior">
+
+                                    <span class="estado-etiqueta">
+                                        <span class="estado-punto"></span>
+                                        <%= estado.titulo %>
+                                    </span>
+
+                                    <span class="resumen-indice">
+                                        <%= estado.numero %>
+                                    </span>
+
+                                </div>
+
+                                <strong
+                                    class="resumen-cantidad"
+                                    id="resumen<%= estado.sufijo %>"
+                                >
+                                    —
+                                </strong>
+
+                                <span class="resumen-descripcion">
+                                    <%= estado.descripcion %>
+                                </span>
+
+                            </article>
+
+                        <% }) %>
+
+                    </section>
+
+                    <!-- CONEXIÓN -->
+                    <div class="barra-conexion">
+
+                        <div class="conexion-info">
+
+                            <span
+                                class="conexion-punto"
+                                id="conexionPunto"
+                                data-estado="cargando"
+                            ></span>
+
+                            <span id="estadoConexion" role="status">
+                                Consultando pedidos...
+                            </span>
+
+                        </div>
+
+                        <span class="conexion-frecuencia">
+                            Actualización automática cada 5 segundos
+                        </span>
+
+                    </div>
+
+                    <p
+                        id="mensajeOrdenes"
+                        class="mensaje-ordenes"
+                        role="status"
+                        aria-live="polite"
+                        hidden
+                    ></p>
+
+                    <!-- TABLERO DE SUPERVISIÓN -->
+                    <section
+                        class="tablero-ordenes"
+                        id="tableroOrdenes"
+                        aria-label="Pedidos por estado"
+                    >
+
+                        <% estados.forEach(estado => { %>
+
+                            <section class="ordenes-columna <%= estado.clave %>">
+
+                                <header class="columna-encabezado">
+
+                                    <div>
+                                        <h2>
+                                            <span class="estado-punto"></span>
+                                            <%= estado.titulo %>
+                                        </h2>
+
+                                        <p><%= estado.descripcion %></p>
+                                    </div>
+
+                                    <span
+                                        class="columna-cantidad"
+                                        id="cantidad<%= estado.sufijo %>"
+                                    >
+                                        —
+                                    </span>
+
+                                </header>
+
+                                <div
+                                    class="lista-ordenes"
+                                    id="columna<%= estado.sufijo %>"
+                                >
+                                    <div class="lista-vacia">
+                                        Consultando pedidos...
+                                    </div>
+                                </div>
+
+                            </section>
+
+                        <% }) %>
+
+                    </section>
+
+                    <!-- NOTA DE PERMISOS -->
+                    <div class="supervision-nota">
+
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.7"
+                            aria-hidden="true"
+                        >
+                            <circle cx="12" cy="12" r="9"/>
+                            <path d="M12 11v5M12 7.5v1"/>
+                        </svg>
+
+                        <p>
+                            Modo supervisión. Solo puedes cancelar órdenes
+                            que aún no hayan comenzado a prepararse.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </main>
+
+        </div>
+
+    </div>
+
+    <!-- CONFIRMACIÓN DE CANCELACIÓN -->
+    <dialog id="cancelarDialog" class="cancelar-dialog">
+
+        <div class="dialog-contenido">
+
+            <span class="dialog-etiqueta">
+                ACCIÓN ADMINISTRATIVA
+            </span>
+
+            <h2>Cancelar orden</h2>
+
+            <p id="cancelarDescripcion">
+                ¿Deseas cancelar esta orden?
+            </p>
+
+            <div class="dialog-aviso">
+                Esta acción no realiza ningún reembolso de dinero.
+            </div>
+
+            <form method="dialog" class="dialog-acciones">
+
+                <button
+                    type="submit"
+                    value="volver"
+                    class="dialog-volver"
+                    autofocus
+                >
+                    Volver
+                </button>
+
+                <button
+                    type="submit"
+                    value="confirmar"
+                    class="dialog-confirmar"
+                >
+                    Confirmar cancelación
+                </button>
+
+            </form>
+
+        </div>
+
+    </dialog>
+
+</body>
+</html>

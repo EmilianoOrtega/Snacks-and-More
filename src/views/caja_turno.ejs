@@ -1,0 +1,970 @@
+
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>Mi caja | Snacks & More</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/caja_eventos.css">
+    <link rel="stylesheet" href="/css/eventos_operacion.css">
+    <link rel="stylesheet" href="/css/caja.css">
+
+    <script src="/js/dashboard.js" defer></script>
+    <script src="/js/caja.js" defer></script>
+
+</head>
+
+<body class="eventos-page operacion-page caja-page">
+
+<%
+    const admin = usuario.rol === 'admin';
+
+    const moneda = new Intl.NumberFormat('es-MX', {
+        style: 'currency',
+        currency: 'MXN'
+    });
+
+    const pesos = valor => moneda.format(Number(valor || 0));
+
+    const nombre = [
+        usuario.nombre,
+        usuario.apellido
+    ].filter(Boolean).join(' ');
+%>
+
+<div class="app-layout">
+
+    <% if (admin) { %>
+
+        <%- include('partials/admin_sidebar', {
+            usuario,
+            paginaActiva: 'turno'
+        }) %>
+
+    <% } %>
+
+    <div class="workspace <%= admin ? '' : 'eventos-cajero' %>">
+
+        <!-- ======================================
+             ENCABEZADO
+             ====================================== -->
+
+        <header class="topbar">
+
+            <% if (admin) { %>
+
+                <button type="button"
+                        id="menuToggle"
+                        class="menu-toggle"
+                        aria-label="Abrir menú"
+                        aria-controls="sidebar"
+                        aria-expanded="false">
+
+                    <span></span>
+                    <span></span>
+                    <span></span>
+
+                </button>
+
+            <% } else { %>
+
+                <% if (turno) { %>
+
+                    <a href="/"
+                       class="ev-btn ev-secondary">
+
+                        ← Panel operativo
+
+                    </a>
+
+                <% } %>
+
+                <a href="/logout"
+                   class="ev-btn ev-secondary">
+
+                    Cerrar sesión
+
+                </a>
+
+            <% } %>
+
+            <div class="topbar-path">
+
+                <span>Control financiero</span>
+
+                <span class="path-divider">/</span>
+
+                <strong>Mi caja</strong>
+
+            </div>
+
+            <div class="topbar-right">
+
+                <span class="topbar-dot"></span>
+
+                <span>
+
+                    <%= admin ? 'Administración' : 'Caja' %>
+
+                </span>
+
+            </div>
+
+        </header>
+
+        <main class="content">
+
+            <div class="content-inner">
+
+                <!-- ENCABEZADO DE PÁGINA -->
+
+                <div class="page-heading ev-heading">
+
+                    <div>
+
+                        <p class="eyebrow">
+                            CONTROL FINANCIERO
+                        </p>
+
+                        <h1>Mi caja</h1>
+
+                        <p class="page-subtitle">
+
+                            <% if (!admin && !turno) { %>
+
+                                Bienvenido, <%= usuario.nombre %>.
+                                Abre tu turno para comenzar a trabajar.
+
+                            <% } else { %>
+
+                                Administra la apertura y el cierre de tu turno.
+
+                            <% } %>
+
+                        </p>
+
+                    </div>
+
+                    <span class="cj-estado <%= turno ? 'abierto' : 'sin-turno' %>">
+
+                        <i></i>
+
+                        <%= turno
+                            ? 'Turno abierto'
+                            : 'Sin turno abierto' %>
+
+                    </span>
+
+                </div>
+
+                <!-- MENSAJES -->
+
+                <% if (mensaje || error) { %>
+
+                    <div class="ev-alert <%= error ? 'ev-error' : '' %>"
+                         role="status">
+
+                        <span><%= error || mensaje %></span>
+
+                        <button type="button"
+                                data-cerrar-aviso
+                                aria-label="Cerrar">
+
+                            ×
+
+                        </button>
+
+                    </div>
+
+                <% } %>
+
+                <div class="cj-layout">
+
+                    <div class="cj-principal">
+
+                        <% if (!turno) { %>
+
+                            <!-- ======================================
+                                 APERTURA DE CAJA
+                                 ====================================== -->
+
+                            <section class="op-panel">
+
+                                <div class="cj-icono">
+
+                                    <svg viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.6"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round"
+                                         aria-hidden="true">
+
+                                        <rect x="3" y="6"
+                                              width="18" height="15"
+                                              rx="3"/>
+
+                                        <path d="M3 9V6a3 3 0 0 1 3-3h11"/>
+
+                                        <path d="M21 12h-5a2 2 0 0 0 0 4h5"/>
+
+                                    </svg>
+
+                                </div>
+
+                                <p class="eyebrow">
+                                    INICIAR JORNADA
+                                </p>
+
+                                <h2>Abrir turno de caja</h2>
+
+                                <p class="op-muted">
+
+                                    Verifica cuánto efectivo hay en tu caja
+                                    antes de comenzar a recibir pagos.
+
+                                </p>
+
+                                <% if (!admin) { %>
+
+                                    <div class="cj-privacidad">
+
+                                        <svg viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.7"
+                                             stroke-linecap="round"
+                                             aria-hidden="true">
+
+                                            <rect x="5" y="10"
+                                                  width="14" height="11"
+                                                  rx="2"/>
+
+                                            <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>
+
+                                        </svg>
+
+                                        <div>
+
+                                            <strong>
+                                                Operaciones bloqueadas
+                                            </strong>
+
+                                            <p>
+
+                                                Debes abrir un turno para acceder
+                                                al punto de venta, reservaciones
+                                                de eventos y rentas de brincolines.
+
+                                            </p>
+
+                                        </div>
+
+                                    </div>
+
+                                <% } %>
+
+                                <form action="/caja/turno/abrir"
+                                      method="POST"
+                                      class="op-form"
+                                      data-confirmar="¿Confirmas la apertura de tu turno de caja?">
+
+                                    <label class="ev-field">
+
+                                        <span>
+                                            Fondo inicial en efectivo ($)
+                                        </span>
+
+                                        <input type="number"
+                                               class="cj-input-dinero"
+                                               name="saldo_inicial"
+                                               min="0"
+                                               max="9999999999.99"
+                                               step="0.01"
+                                               value="0.00"
+                                               required>
+
+                                    </label>
+
+                                    <p class="op-nota">
+
+                                        El fondo inicial se incluye en el
+                                        efectivo que contarás al finalizar.
+
+                                    </p>
+
+                                    <label class="op-check">
+
+                                        <input type="checkbox"
+                                               name="apertura_confirmada"
+                                               value="1"
+                                               required>
+
+                                        Confirmo que verifiqué físicamente
+                                        el fondo inicial de mi caja.
+
+                                    </label>
+
+                                    <button type="submit"
+                                            class="ev-btn ev-primary">
+
+                                        Abrir caja
+
+                                    </button>
+
+                                </form>
+
+                            </section>
+
+                        <% } else { %>
+
+                            <!-- ======================================
+                                 TURNO ACTIVO
+                                 ====================================== -->
+
+                            <section class="cj-kpis cj-kpis-dos">
+
+                                <article class="cj-kpi">
+
+                                    <span>Fondo inicial</span>
+
+                                    <strong>
+
+                                        <%= pesos(turno.saldo_inicial) %>
+
+                                    </strong>
+
+                                    <small>
+                                        Efectivo al iniciar el turno
+                                    </small>
+
+                                </article>
+
+                                <article class="cj-kpi">
+
+                                    <span>Hora de apertura</span>
+
+                                    <strong>
+
+                                        <%= turno.hora_apertura %>
+
+                                    </strong>
+
+                                    <small>
+
+                                        <%= turno.abierto_texto %>
+
+                                    </small>
+
+                                </article>
+
+                            </section>
+
+                            <section class="op-panel">
+
+                                <div class="op-panel-header">
+
+                                    <div>
+
+                                        <p class="eyebrow">
+                                            TURNO ACTUAL
+                                        </p>
+
+                                        <h2>
+                                            Turno #<%= turno.id %>
+                                        </h2>
+
+                                    </div>
+
+                                    <span class="cj-estado abierto">
+
+                                        <i></i>
+
+                                        Activo
+
+                                    </span>
+
+                                </div>
+
+                                <dl class="op-datos">
+
+                                    <div>
+
+                                        <dt>Empleado responsable</dt>
+
+                                        <dd><%= nombre %></dd>
+
+                                    </div>
+
+                                    <div>
+
+                                        <dt>Rol</dt>
+
+                                        <dd>
+
+                                            <%= admin
+                                                ? 'Administrador'
+                                                : 'Cajero' %>
+
+                                        </dd>
+
+                                    </div>
+
+                                    <div>
+
+                                        <dt>Fecha de apertura</dt>
+
+                                        <dd>
+
+                                            <%= turno.abierto_texto %>
+
+                                        </dd>
+
+                                    </div>
+
+                                    <div>
+
+                                        <dt>Tipo de cierre</dt>
+
+                                        <dd>Corte a ciegas</dd>
+
+                                    </div>
+
+                                </dl>
+
+                                <p class="op-nota op-correcto">
+
+                                    Tu caja está habilitada para registrar
+                                    cobros y devoluciones.
+
+                                </p>
+
+                                <% if (!admin) { %>
+
+                                    <a href="/"
+                                       class="ev-btn ev-primary op-full"
+                                       style="margin-top: 15px;">
+
+                                        Ir al panel operativo →
+
+                                    </a>
+
+                                <% } %>
+
+                                <div class="cj-privacidad">
+
+                                    <svg viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.7"
+                                         stroke-linecap="round"
+                                         aria-hidden="true">
+
+                                        <rect x="5" y="10"
+                                              width="14" height="11"
+                                              rx="2"/>
+
+                                        <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>
+
+                                    </svg>
+
+                                    <div>
+
+                                        <strong>
+                                            Cierre a ciegas
+                                        </strong>
+
+                                        <p>
+
+                                            Los importes esperados del turno
+                                            permanecerán ocultos.
+
+                                            Declara únicamente el dinero
+                                            y los comprobantes reales.
+
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+                                <button type="button"
+                                        id="abrirCierreCaja"
+                                        class="ev-btn <%= admin ? 'ev-primary' : 'ev-secondary' %> op-full">
+
+                                    Realizar corte de caja
+
+                                </button>
+
+                                <% if (!admin) { %>
+
+                                    <p class="op-muted"
+                                       style="margin-top: 12px;">
+
+                                        Al cerrar tu turno, se bloquearán
+                                        nuevamente las operaciones del sistema.
+
+                                    </p>
+
+                                <% } %>
+
+                            </section>
+
+                        <% } %>
+
+                        <!-- ======================================
+                             PROCEDIMIENTO
+                             ====================================== -->
+
+                        <section class="op-panel">
+
+                            <p class="eyebrow">
+                                PROCEDIMIENTO
+                            </p>
+
+                            <h2>Operación de caja</h2>
+
+                            <div class="cj-pasos">
+
+                                <% [
+                                    [
+                                        '01',
+                                        'Abrir turno',
+                                        'Registra el efectivo inicial antes de cobrar.'
+                                    ],
+                                    [
+                                        '02',
+                                        'Registrar movimientos',
+                                        'Los cobros y devoluciones se registran automáticamente.'
+                                    ],
+                                    [
+                                        '03',
+                                        'Realizar cierre',
+                                        'Cuenta el efectivo y verifica los comprobantes del turno.'
+                                    ],
+                                    [
+                                        '04',
+                                        'Revisión administrativa',
+                                        'Administración compara los importes después del cierre.'
+                                    ]
+                                ].forEach(([numero, titulo, texto]) => { %>
+
+                                    <div class="cj-paso">
+
+                                        <span><%= numero %></span>
+
+                                        <div>
+
+                                            <strong>
+                                                <%= titulo %>
+                                            </strong>
+
+                                            <p><%= texto %></p>
+
+                                        </div>
+
+                                    </div>
+
+                                <% }) %>
+
+                            </div>
+
+                        </section>
+
+                    </div>
+
+                    <!-- ======================================
+                         HISTORIAL PERSONAL
+                         ====================================== -->
+
+                    <aside class="cj-historial">
+
+                        <section class="op-panel">
+
+                            <div class="op-panel-header">
+
+                                <div>
+
+                                    <p class="eyebrow">
+                                        HISTORIAL PERSONAL
+                                    </p>
+
+                                    <h2>Mis últimos turnos</h2>
+
+                                </div>
+
+                            </div>
+
+                            <p class="op-muted">
+
+                                Consulta los folios, fechas y estados
+                                de tus últimos 10 turnos cerrados.
+
+                            </p>
+
+                            <% if (!anteriores.length) { %>
+
+                                <p class="op-nota">
+
+                                    Todavía no tienes turnos cerrados.
+
+                                </p>
+
+                            <% } else { %>
+
+                                <div class="cj-turnos-lista">
+
+                                    <% anteriores.forEach(t => { %>
+
+                                        <article class="cj-turno-item">
+
+                                            <div class="op-panel-header">
+
+                                                <strong>
+                                                    Turno #<%= t.id %>
+                                                </strong>
+
+                                                <span class="cj-estado <%= t.estado %>">
+
+                                                    <i></i>
+
+                                                    <%= t.estado === 'revisado'
+                                                        ? 'Revisado'
+                                                        : 'Por revisar' %>
+
+                                                </span>
+
+                                            </div>
+
+                                            <p>
+
+                                                Apertura:
+                                                <%= t.abierto_texto %>
+
+                                            </p>
+
+                                            <p>
+
+                                                Cierre:
+                                                <%= t.cerrado_texto %>
+
+                                            </p>
+
+                                            <% if (admin && t.corte_id) { %>
+
+                                                <a href="/admin/caja/cortes/<%= t.corte_id %>"
+                                                   class="cj-enlace">
+
+                                                    Ver conciliación ↗
+
+                                                </a>
+
+                                            <% } %>
+
+                                        </article>
+
+                                    <% }) %>
+
+                                </div>
+
+                            <% } %>
+
+                        </section>
+
+                        <!-- REGLAS DEL SISTEMA -->
+
+                        <section class="op-panel">
+
+                            <p class="eyebrow">
+                                REGLA DEL SISTEMA
+                            </p>
+
+                            <h3>Responsabilidad individual</h3>
+
+                            <p class="op-muted">
+
+                                Cada administrador o cajero que realice
+                                cobros debe utilizar su propio turno.
+
+                                No podrás registrar movimientos financieros
+                                sin una caja abierta.
+
+                            </p>
+
+                            <% if (admin) { %>
+
+                                <a href="/admin/caja/cortes"
+                                   class="ev-btn ev-secondary op-full">
+
+                                    Consultar cortes de caja
+
+                                </a>
+
+                            <% } else { %>
+
+                                <p class="op-nota">
+
+                                    Después de finalizar tu turno,
+                                    la administración revisará tu corte.
+
+                                </p>
+
+                            <% } %>
+
+                        </section>
+
+                    </aside>
+
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</div>
+
+<!-- ==========================================
+     VENTANA DE CIERRE A CIEGAS
+     ========================================== -->
+
+<% if (turno) { %>
+
+    <dialog id="cierreCajaDialog"
+            class="ev-dialog cj-dialog"
+            aria-labelledby="tituloCierreCaja">
+
+        <header class="ev-dialog-header">
+
+            <div>
+
+                <p class="eyebrow">
+
+                    CIERRE DE TURNO #<%= turno.id %>
+
+                </p>
+
+                <h2 id="tituloCierreCaja">
+
+                    Realizar corte de caja
+
+                </h2>
+
+                <p>
+
+                    Captura los importes reales de tu turno.
+
+                </p>
+
+            </div>
+
+            <button type="button"
+                    class="ev-close"
+                    data-cerrar-dialog
+                    aria-label="Cerrar">
+
+                ×
+
+            </button>
+
+        </header>
+
+        <form action="/caja/turno/cerrar"
+              method="POST"
+              id="formCerrarCaja"
+              data-confirmar="¿Confirmas los importes declarados? Una vez cerrado el turno, no podrás modificarlos.">
+
+            <input type="hidden"
+                   name="turno_id"
+                   value="<%= turno.id %>">
+
+            <div class="ev-dialog-body">
+
+                <p class="op-nota op-pendiente">
+
+                    Los importes que declares se compararán
+                    después del cierre.
+
+                    Escribe cero si no hubo movimientos
+                    en algún método.
+
+                </p>
+
+                <div class="cj-declaraciones">
+
+                    <label class="ev-field">
+
+                        <span>
+                            Efectivo físico contado ($)
+                        </span>
+
+                        <input type="number"
+                               class="cj-input-dinero"
+                               name="declarado_efectivo"
+                               data-declarado
+                               min="0"
+                               max="9999999999.99"
+                               step="0.01"
+                               placeholder="0.00"
+                               required>
+
+                        <small class="op-muted">
+
+                            Incluye el fondo inicial.
+
+                            Cuenta el efectivo restante después
+                            de entregar cambios y devoluciones.
+
+                        </small>
+
+                    </label>
+
+                    <label class="ev-field">
+
+                        <span>
+                            Importe neto en tarjeta ($)
+                        </span>
+
+                        <input type="number"
+                               class="cj-input-dinero"
+                               name="declarado_tarjeta"
+                               data-declarado
+                               min="-9999999999.99"
+                               max="9999999999.99"
+                               step="0.01"
+                               placeholder="0.00"
+                               required>
+
+                        <small class="op-muted">
+
+                            Cobros menos devoluciones
+                            comprobadas con la terminal.
+
+                        </small>
+
+                    </label>
+
+                    <label class="ev-field">
+
+                        <span>
+                            Importe neto en transferencias ($)
+                        </span>
+
+                        <input type="number"
+                               class="cj-input-dinero"
+                               name="declarado_transferencia"
+                               data-declarado
+                               min="-9999999999.99"
+                               max="9999999999.99"
+                               step="0.01"
+                               placeholder="0.00"
+                               required>
+
+                        <small class="op-muted">
+
+                            Transferencias recibidas menos devoluciones
+                            realizadas durante este turno.
+
+                        </small>
+
+                    </label>
+
+                </div>
+
+                <div class="cj-total-declarado">
+
+                    <span>Total declarado</span>
+
+                    <strong id="totalDeclarado">
+                        $0.00
+                    </strong>
+
+                    <small>
+
+                        Calculado únicamente con
+                        las cantidades que capturaste.
+
+                    </small>
+
+                </div>
+
+                <div class="op-form">
+
+                    <label class="ev-field">
+
+                        <span>
+                            Observaciones del cierre
+                        </span>
+
+                        <textarea name="observaciones_cierre"
+                                  maxlength="1000"
+                                  rows="3"
+                                  placeholder="Incidencias o comentarios..."></textarea>
+
+                    </label>
+
+                    <label class="op-check">
+
+                        <input type="checkbox"
+                               name="cierre_confirmado"
+                               value="1"
+                               required>
+
+                        Confirmo que conté el efectivo
+                        y verifiqué los comprobantes correspondientes.
+
+                    </label>
+
+                </div>
+
+                <% if (!admin) { %>
+
+                    <p class="op-nota op-pendiente">
+
+                        Al confirmar el cierre, no podrás continuar
+                        registrando operaciones hasta abrir un nuevo turno.
+
+                    </p>
+
+                <% } %>
+
+            </div>
+
+            <footer class="ev-dialog-footer">
+
+                <button type="button"
+                        class="ev-btn ev-secondary"
+                        data-cerrar-dialog>
+
+                    Cancelar
+
+                </button>
+
+                <button type="submit"
+                        class="ev-btn ev-primary">
+
+                    Confirmar cierre
+
+                </button>
+
+            </footer>
+
+        </form>
+
+    </dialog>
+
+<% } %>
+
+</body>
+</html>
